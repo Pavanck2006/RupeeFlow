@@ -1,21 +1,20 @@
-import dotenv from "dotenv";
-import app from "./src/app.js";
-import connectDB from "./src/config/db.js";
 
-// Load env variables
+import dotenv from "dotenv";
 dotenv.config();
 
-// Connect to database
-connectDB();
+import app from "./src/app.js";
+import connectDB from "./src/config/db.js";
+import connectMongoDB from "./src/config/mongo.js";
 
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
-  console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
-});
+const startServer = async () => {
+  await connectDB();       // Existing JSON database
+  await connectMongoDB();  // MongoDB Atlas connection
 
-// Handle unhandled promise rejections
-process.on("unhandledRejection", (err) => {
-  console.error(`Unhandled Rejection: ${err.message}`);
-  server.close(() => process.exit(1));
-});
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+};
+
+startServer();

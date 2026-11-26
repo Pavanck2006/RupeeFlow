@@ -63,6 +63,10 @@ const TransactionsPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 10;
 
+  /* Selection */
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [refreshing, setRefreshing] = useState(false);
+
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const searchParam = params.get("search");
@@ -77,6 +81,18 @@ const TransactionsPage = () => {
       clearError();
     }
   }, [error, showToast, clearError]);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await fetchTransactions();
+      showToast({ title: "Refreshed", message: "Transactions updated successfully", type: "success" });
+    } catch (err) {
+      showToast({ title: "Refresh failed", message: err.message || "Failed to refresh transactions", type: "error" });
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const allCategories = [...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES];
 
@@ -162,6 +178,38 @@ const TransactionsPage = () => {
     }
   };
 
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === paginated.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(paginated.map((t) => t.id)));
+    }
+  };
+
+  const isSelected = (id) => selectedIds.has(id);
+
+  const handleBulkDelete = async () => {
+    if (!window.confirm(`Delete ${selectedIds.size} selected transaction(s)?`)) return;
+    try {
+      for (const id of selectedIds) {
+        await deleteTransaction(id);
+      }
+      setSelectedIds(new Set());
+      showToast({ title: "Deleted", message: "Selected transactions removed successfully", type: "success" });
+    } catch (err) {
+      showToast({ title: "Error", message: err.message || "Failed to delete transactions", type: "error" });
+    }
+  };
+
   const openEdit = (txn) => {
     setForm({ ...txn, amount: String(txn.amount) });
     setEditing(true);
@@ -182,8 +230,29 @@ const TransactionsPage = () => {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" onClick={() => fetchTransactions()} size="sm">
-            <Search className="w-4 h-4 mr-2" /> Refresh
+          <Button
+            variant="outline"
+            onClick={handleRefresh}
+            size="sm"
+            disabled={refreshing || loading}
+          >
+            {refreshing ? (
+              <>
+                <svg className="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+                Refreshing
+              </>
+            ) : (
+              <>
+                <Search className="w-4 h-4 mr-2" /> Refresh
+              </>
+            )}
           </Button>
           <Button
             onClick={() => {
@@ -269,12 +338,38 @@ const TransactionsPage = () => {
         </div>
       </Card>
 
+      {/* Selection banner */}
+      {selectedIds.size > 0 && (
+        <div className="flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl p-4 dark:bg-amber-900/30 dark:border-amber-800">
+          <span className="text-sm font-medium text-amber-800 dark:text-amber-200">
+            {selectedIds.size} transaction(s) selected
+          </span>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={toggleSelectAll}>
+              Clear selection
+            </Button>
+            <Button variant="danger" size="sm" onClick={handleBulkDelete}>
+              <Trash2 className="w-4 h-4 mr-2" /> Delete selected
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* List */}
       <Card>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-neutral-200 dark:border-neutral-800">
+                <th className="table-cell">
+                  <input
+                    type="checkbox"
+                    checked={paginated.length > 0 && selectedIds.size === paginated.length}
+                    onChange={toggleSelectAll}
+                    className="rounded border-neutral-300 text-brand-600 focus:ring-brand-500 dark:border-neutral-700 dark:bg-neutral-900"
+                    aria-label="Select all"
+                  />
+                </th>
                 <th className="table-cell font-medium text-neutral-900 dark:text-white">Title</th>
                 <th className="table-cell font-medium text-neutral-900 dark:text-white">Category</th>
                 <th className="table-cell font-medium text-neutral-900 dark:text-white">Date</th>
@@ -288,6 +383,14 @@ const TransactionsPage = () => {
               {paginated.length > 0 ? (
                 paginated.map((txn) => (
                   <tr key={txn.id} className="border-b border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
+                    <td className="table-cell">
+                      <input
+                        type="checkbox"
+                        checked={isSelected(txn.id)}
+                        onChange={() => toggleSelect(txn.id)}
+                        className="rounded border-neutral-300 text-brand-600 focus:ring-brand-500 dark:border-neutral-700 dark:bg-neutral-900"
+                      />
+                    </td>
                     <td className="table-cell">{txn.title}</td>
                     <td className="table-cell">
                       <Badge variant={txn.type === "income" ? "income" : "expense"}>{capitalize(txn.category)}</Badge>
@@ -320,7 +423,7 @@ const TransactionsPage = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={7} className="table-cell text-center py-8 text-neutral-500 dark:text-neutral-400">
+                  <td colSpan={8} className="table-cell text-center py-8 text-neutral-500 dark:text-neutral-400">
                     No transactions found matching your filters.
                   </td>
                 </tr>

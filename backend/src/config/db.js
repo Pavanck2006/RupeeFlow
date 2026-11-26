@@ -118,9 +118,19 @@ export const db = {
       return collections.users.find((u) => u._id === id) || null;
     },
     create(data) {
+      // Enforce email uniqueness at the data layer
+      const normalizedEmail = data.email?.toLowerCase()?.trim();
+      const existing = collections.users.find((u) => u.email === normalizedEmail);
+      if (existing) {
+        const err = new Error("This email is already registered. Please log in or use another email address.");
+        err.statusCode = 400;
+        throw err;
+      }
+
       const user = {
         _id: generateId(),
         ...data,
+        email: normalizedEmail,
         currency: data.currency || "INR",
         theme: data.theme || "light",
         dateFormat: data.dateFormat || "dd MMM yyyy",

@@ -1,5 +1,7 @@
 import asyncHandler from "express-async-handler";
-import User from "../models/User.js";
+import crypto from "crypto";
+import User from "../models/User.model.js";
+import { sendPasswordResetEmail } from "../services/emailService.js";
 
 // Generate token and set cookie
 const sendTokenResponse = (user, statusCode, res) => {
@@ -27,18 +29,22 @@ const sendTokenResponse = (user, statusCode, res) => {
 export const register = asyncHandler(async (req, res, next) => {
   const { name, email, password } = req.body;
 
-  const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+  // Normalize email
+  const normalizedEmail = email.toLowerCase().trim();
+
+  // Check if email already exists
+  const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser) {
     return res.status(400).json({
       success: false,
-      error: "An account with this email already exists",
+      error: "This email is already registered. Please log in.",
     });
   }
 
-  // Create user
+  // Create user (password will be hashed by the Mongoose pre-save hook)
   const user = await User.create({
     name,
-    email,
+    email: normalizedEmail,
     password,
   });
 
@@ -59,13 +65,16 @@ export const login = asyncHandler(async (req, res, next) => {
     });
   }
 
-  // Check for user
-  const user = await User.findOne({ email }).select("+password");
+  // Normalize email
+  const normalizedEmail = email.toLowerCase().trim();
+
+  // Check for user (explicitly select password since it's excluded by default)
+  const user = await User.findOne({ email: normalizedEmail }).select("+password");
 
   if (!user) {
     return res.status(401).json({
       success: false,
-      error: "Invalid credentials",
+      error: "Invalid email or password",
     });
   }
 
@@ -75,7 +84,7 @@ export const login = asyncHandler(async (req, res, next) => {
   if (!isMatch) {
     return res.status(401).json({
       success: false,
-      error: "Invalid credentials",
+      error: "Invalid email or password",
     });
   }
 
@@ -126,6 +135,11 @@ export const updateDetails = asyncHandler(async (req, res) => {
     (key) => fieldsToUpdate[key] === undefined && delete fieldsToUpdate[key]
   );
 
+  // Normalize email if provided
+  if (fieldsToUpdate.email) {
+    fieldsToUpdate.email = fieldsToUpdate.email.toLowerCase().trim();
+  }
+
   const user = await User.findByIdAndUpdate(req.user.id, fieldsToUpdate, {
     new: true,
     runValidators: true,
@@ -155,4 +169,119 @@ export const updatePassword = asyncHandler(async (req, res, next) => {
   await user.save();
 
   sendTokenResponse(user, 200, res);
+});
+
+// @desc    Forgot password - send reset email
+// @route   POST /api/auth/forgotpassword
+// @access  Public
+export const forgotPassword = asyncHandler(async (req, res, next) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res.status(400).json({
+      success: false,
+      error: "Please provide an email address",
+    });
+  }
+
+  // Normalize email
+  const normalizedEmail = email.toLowerCase().trim();
+
+  // Find user - always return generic response to prevent email enumeration
+  const user = await User.findOne({ email: normalizedEmail });
+
+  if (user) {
+    // Generate reset token
+    const resetToken = crypto.randomBytes(32).toString("hex");
+
+    // Hash token before storing (only hash stored, never plaintext)
+    const hashedToken = crypto
+      .createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+
+    // Set token and expiry (15 minutes)
+    user.resetPasswordToken = hashedToken;
+    user.resetPasswordExpire = Date.now() + 15 * 60 * 1000;
+
+    await user.save({ validateBeforeSave: false });
+
+    // Build reset URL
+    const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
+
+    try {
+      await sendPasswordResetEmail(normalizedEmail, resetUrl);
+
+      res.status(200).json({
+        success: true,
+        message:
+          "If an account exists with this email, a password reset link has been sent.",
+      });
+    } catch (err) {
+      // Reset token fields if email fails
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpire = undefined;
+      await user.save({ validateBeforeSave: false });
+
+      return res.status(500).json({
+        success: false,
+        error: "Email could not be sent. Please try again later.",
+      });
+    }
+  } else {
+    // Generic response - don't reveal whether email exists
+    res.status(200).json({
+      success: true,
+      message:
+        "If an account exists with this email, a password reset link has been sent.",
+    });
+  }
+});
+
+// @desc    Reset password with token
+// @route   PUT /api/auth/resetpassword/:resettoken
+// @access  Public
+export const resetPassword = asyncHandler(async (req, res, next) => {
+  const { resettoken } = req.params;
+  const { password } = req.body;
+
+  if (!password) {
+    return res.status(400).json({
+      success: false,
+      error: "Please provide a new password",
+    });
+  }
+
+  // Hash the token to compare with stored hash
+  const hashedToken = crypto
+    .createHash("sha256")
+    .update(resettoken)
+    .digest("hex");
+
+  // Find user with valid token and unexpired
+  const user = await User.findOne({
+    resetPasswordToken: hashedToken,
+    resetPasswordExpire: { $gt: Date.now() },
+  }).select("+password");
+
+  if (!user) {
+    return res.status(400).json({
+      success: false,
+      error: "Invalid or expired reset token",
+    });
+  }
+
+  // Set new password (will be hashed by Mongoose pre-save hook)
+  user.password = password;
+
+  // Invalidate the reset token (single-use)
+  user.resetPasswordToken = undefined;
+  user.resetPasswordExpire = undefined;
+
+  await user.save();
+
+  res.status(200).json({
+    success: true,
+    message: "Password reset successful. You can now log in.",
+  });
 });

@@ -3,7 +3,7 @@
  * Profile, currency, theme, date format and export options.
  */
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { User, Moon, Sun, CreditCard, Download, Save, LogOut } from "lucide-react";
 import { settingsService } from "@/services/api";
 import { useTheme } from "@/context/ThemeContext";
@@ -29,6 +29,10 @@ const SettingsPage = () => {
     exportEnabled: true,
   });
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setSettings((prev) => ({ ...prev, theme }));
+  }, [theme]);
 
   const loadSettings = async () => {
     try {

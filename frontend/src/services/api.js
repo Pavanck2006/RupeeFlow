@@ -138,6 +138,24 @@ export const authService = {
     localStorage.removeItem(STORAGE_KEYS.user);
   },
 
+  forgotPassword: async (email) => {
+    if (USE_MOCK) {
+      // Mock: simulate sending reset email
+      return { success: true, message: "If an account exists with this email, a password reset link has been sent." };
+    }
+    const { data } = await api.post("/auth/forgotpassword", { email });
+    return data;
+  },
+
+  resetPassword: async (resetToken, passwordData) => {
+    if (USE_MOCK) {
+      // Mock: simulate successful reset
+      return { success: true, message: "Password reset successful. You can now log in." };
+    }
+    const { data } = await api.put(`/auth/resetpassword/${resetToken}`, passwordData);
+    return data;
+  },
+
   getMe: async () => {
     if (USE_MOCK) return getStorage(STORAGE_KEYS.user, null);
     const { data } = await api.get("/auth/me");

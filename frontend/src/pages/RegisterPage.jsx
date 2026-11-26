@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, User, Wallet } from "lucide-react";
+import { Mail, Lock, User, Wallet, ChevronLeft } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
 import Card from "@/components/common/Card";
+import ThemeToggle from "@/components/common/ThemeToggle";
+import PasswordInput from "@/components/common/PasswordInput";
 
 const RegisterPage = () => {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
@@ -32,9 +34,17 @@ const RegisterPage = () => {
     <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950 px-4">
       <Card className="w-full max-w-md mx-auto">
         <div className="text-center mb-8">
+          <button
+            onClick={() => navigate("/login")}
+            className="inline-flex items-center gap-1.5 text-sm text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 mb-4"
+            aria-label="Back to sign in"
+          >
+            <ChevronLeft className="w-4 h-4" /> Back to sign in
+          </button>
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-brand-600 text-white mb-4">
             <Wallet className="w-6 h-6" />
           </div>
+          <ThemeToggle className="w-8 h-8 rounded-lg border border-neutral-200 bg-white flex items-center justify-center text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-neutral-900 dark:text-white">Create account</h2>
           <p className="text-neutral-500 dark:text-neutral-400 mt-2">
             Start managing your finances today
@@ -82,12 +92,10 @@ const RegisterPage = () => {
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-              <Input
-                type="password"
+              <PasswordInput
                 placeholder="•••••••• (min 6 chars)"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className="pl-10"
                 required
               />
             </div>

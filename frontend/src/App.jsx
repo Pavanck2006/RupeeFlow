@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import MainLayout from "@/layouts/MainLayout";
 import DashboardPage from "@/pages/DashboardPage";
@@ -11,6 +12,7 @@ import SettingsPage from "@/pages/SettingsPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 
 const ProtectedRoutes = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -29,6 +31,13 @@ const ProtectedRoutes = ({ children }) => {
 
 const GuestRoutes = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
+  const { show: showToast } = useToast();
+
+  useEffect(() => {
+    if (!loading && isAuthenticated) {
+      showToast({ title: "Already logged in", message: "You are already signed in.", type: "info" });
+    }
+  }, [isAuthenticated, loading, showToast]);
 
   if (loading) {
     return null;

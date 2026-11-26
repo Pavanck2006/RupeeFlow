@@ -6,6 +6,8 @@ import { useToast } from "@/context/ToastContext";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
 import Card from "@/components/common/Card";
+import ThemeToggle from "@/components/common/ThemeToggle";
+import PasswordInput from "@/components/common/PasswordInput";
 
 const LoginPage = () => {
   const [form, setForm] = useState({ email: "", password: "" });
@@ -22,7 +24,7 @@ const LoginPage = () => {
       showToast({ title: "Welcome back", message: "You are logged in", type: "success" });
       navigate("/");
     } catch (err) {
-      showToast({ title: "Login failed", message: err.message || "Invalid credentials", type: "error" });
+      showToast({ title: "Login failed", message: err.message || "Invalid email or password", type: "error" });
     } finally {
       setSubmitting(false);
     }
@@ -35,6 +37,7 @@ const LoginPage = () => {
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-brand-600 text-white mb-4">
             <Wallet className="w-6 h-6" />
           </div>
+          <ThemeToggle className="w-8 h-8 rounded-lg border border-neutral-200 bg-white flex items-center justify-center text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-neutral-900 dark:text-white">Welcome back</h2>
           <p className="text-neutral-500 dark:text-neutral-400 mt-2">
             Sign in to manage your finances
@@ -65,15 +68,21 @@ const LoginPage = () => {
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-              <Input
-                type="password"
+              <PasswordInput
                 placeholder="••••••••"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className="pl-10"
                 required
               />
             </div>
+            <button
+              type="button"
+              onClick={() => navigate("/forgot-password")}
+              className="text-xs text-brand-600 dark:text-brand-400 hover:underline mt-1"
+              aria-label="Forgot password"
+            >
+              Forgot Password?
+            </button>
           </div>
 
           <Button type="submit" className="w-full" disabled={submitting}>
