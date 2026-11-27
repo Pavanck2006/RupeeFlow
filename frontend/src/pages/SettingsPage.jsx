@@ -4,7 +4,7 @@
  */
 
 import { useState, useEffect } from "react";
-import { User, Moon, Sun, CreditCard, Download, Save, LogOut } from "lucide-react";
+import { User, Moon, Sun, CreditCard, Download, Save, LogOut, Lock } from "lucide-react";
 import { settingsService } from "@/services/api";
 import { useTheme } from "@/context/ThemeContext";
 import { useTransactions } from "@/context/TransactionContext";
@@ -13,13 +13,14 @@ import { useToast } from "@/context/ToastContext";
 import { formatCurrency } from "@/utils/formatters";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
+import PasswordInput from "@/components/common/PasswordInput";
 import Select from "@/components/common/Select";
 import Badge from "@/components/common/Badge";
 import Card from "@/components/common/Card";
 
 const SettingsPage = () => {
   const { theme, toggleTheme } = useTheme();
-  const { user, logout } = useAuth();
+  const { user, logout, updatePassword } = useAuth();
   const { transactions } = useTransactions();
   const { show: showToast } = useToast();
   const [settings, setSettings] = useState({
@@ -29,6 +30,12 @@ const SettingsPage = () => {
     exportEnabled: true,
   });
   const [saving, setSaving] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => {
     setSettings((prev) => ({ ...prev, theme }));
@@ -59,6 +66,31 @@ const SettingsPage = () => {
 
   const handleLogout = async () => {
     await logout();
+  };
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    if (passwordForm.newPassword.length < 6) {
+      showToast({ title: "Validation error", message: "New password must be at least 6 characters", type: "error" });
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      showToast({ title: "Validation error", message: "New passwords do not match", type: "error" });
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      await updatePassword({
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+      });
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      showToast({ title: "Password updated", message: "Your password has been changed successfully", type: "success" });
+    } catch (err) {
+      showToast({ title: "Error", message: err.message || "Failed to update password", type: "error" });
+    } finally {
+      setChangingPassword(false);
+    }
   };
 
   const handleExport = () => {
@@ -123,6 +155,51 @@ const SettingsPage = () => {
               </div>
               <Button type="submit" disabled={saving}>
                 <Save className="w-4 h-4 mr-2" /> Save Changes
+              </Button>
+            </form>
+          </Card>
+
+          <Card>
+            <h2 className="text-lg font-semibold text-neutral-900 dark:text-white mb-4">Change Password</h2>
+            <form onSubmit={handlePasswordChange} className="space-y-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Current Password</label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <PasswordInput
+                    placeholder="Enter current password"
+                    value={passwordForm.currentPassword}
+                    onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">New Password</label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <PasswordInput
+                    placeholder="•••••••• (min 6 chars)"
+                    value={passwordForm.newPassword}
+                    onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Confirm New Password</label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <PasswordInput
+                    placeholder="•••••••• Confirm new password"
+                    value={passwordForm.confirmPassword}
+                    onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+              <Button type="submit" disabled={changingPassword}>
+                <Lock className="w-4 h-4 mr-2" /> {changingPassword ? "Updating..." : "Update Password"}
               </Button>
             </form>
           </Card>

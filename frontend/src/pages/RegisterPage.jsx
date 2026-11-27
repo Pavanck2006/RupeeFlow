@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, User, Wallet, ChevronLeft } from "lucide-react";
+import { Mail, Lock, User, Wallet, ChevronLeft, AlertCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import Button from "@/components/common/Button";
@@ -10,7 +10,8 @@ import ThemeToggle from "@/components/common/ThemeToggle";
 import PasswordInput from "@/components/common/PasswordInput";
 
 const RegisterPage = () => {
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", confirmPassword: "" });
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const { register } = useAuth();
   const { show: showToast } = useToast();
@@ -18,13 +19,32 @@ const RegisterPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    if (form.password.length < 6) {
+      const msg = "Password must be at least 6 characters";
+      setError(msg);
+      showToast({ title: "Validation error", message: msg, type: "error" });
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      const msg = "Passwords do not match";
+      setError(msg);
+      showToast({ title: "Validation error", message: msg, type: "error" });
+      return;
+    }
     setSubmitting(true);
     try {
-      await register({ name: form.name, email: form.email, password: form.password });
+      await register({
+        name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+      });
       showToast({ title: "Account created", message: "You are now logged in", type: "success" });
       navigate("/");
     } catch (err) {
-      showToast({ title: "Registration failed", message: err.message || "Failed to create account", type: "error" });
+      const msg = err.message || "Failed to create account";
+      setError(msg);
+      showToast({ title: "Registration failed", message: msg, type: "error" });
     } finally {
       setSubmitting(false);
     }
@@ -52,6 +72,15 @@ const RegisterPage = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+            >
+              <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
           <div className="flex flex-col gap-2">
             <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
               Full name
@@ -96,6 +125,21 @@ const RegisterPage = () => {
                 placeholder="•••••••• (min 6 chars)"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              Confirm password
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+              <PasswordInput
+                placeholder="•••••••• Confirm your password"
+                value={form.confirmPassword}
+                onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
                 required
               />
             </div>

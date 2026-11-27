@@ -6,6 +6,7 @@
 import { useState, useEffect } from "react";
 import { ArrowRight, Plus, Wallet, TrendingUp, TrendingDown, Banknote } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
 import { useTransactions } from "@/context/TransactionContext";
 import { formatCurrency, formatDate } from "@/utils/formatters";
 import Card from "@/components/common/Card";
@@ -17,6 +18,7 @@ import ExpensePieChart from "@/components/charts/ExpensePieChart";
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const DashboardPage = () => {
+  const { user } = useAuth();
   const {
     transactions,
     totalIncome,
@@ -61,7 +63,9 @@ const DashboardPage = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-neutral-900 dark:text-white">Dashboard</h1>
+        <h1 className="text-2xl font-bold text-neutral-900 dark:text-white">
+          Welcome back{user?.name ? `, ${user.name}` : ""}
+        </h1>
         <p className="text-neutral-500 dark:text-neutral-400">
           Here is an overview of your finances for {MONTH_NAMES[currentMonth]} {currentYear}.
         </p>

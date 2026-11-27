@@ -9,6 +9,7 @@ import {
   updateDetails,
   updatePassword,
   forgotPassword,
+  validateResetToken,
   resetPassword,
 } from "../controllers/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
@@ -25,26 +26,43 @@ const authLimiter = rateLimit({
 
 // Validation chains
 const registerValidation = [
-  body("name").notEmpty().withMessage("Name is required"),
-  body("email").isEmail().withMessage("Please provide a valid email"),
+  body("name").trim().notEmpty().withMessage("Name is required"),
+  body("email").trim().isEmail().withMessage("Please provide a valid email"),
   body("password")
     .isLength({ min: 6 })
     .withMessage("Password must be at least 6 characters"),
 ];
 
 const loginValidation = [
-  body("email").isEmail().withMessage("Please provide a valid email"),
+  body("email").trim().isEmail().withMessage("Please provide a valid email"),
   body("password").notEmpty().withMessage("Password is required"),
 ];
 
 const forgotPasswordValidation = [
-  body("email").isEmail().withMessage("Please provide a valid email"),
+  body("email").trim().isEmail().withMessage("Please provide a valid email"),
 ];
 
 const resetPasswordValidation = [
   body("password")
     .isLength({ min: 6 })
     .withMessage("Password must be at least 6 characters"),
+];
+
+const updatePasswordValidation = [
+  body("currentPassword")
+    .notEmpty()
+    .withMessage("Current password is required"),
+  body("newPassword")
+    .isLength({ min: 6 })
+    .withMessage("New password must be at least 6 characters"),
+];
+
+const updateDetailsValidation = [
+  body("email")
+    .optional()
+    .trim()
+    .isEmail()
+    .withMessage("Please provide a valid email"),
 ];
 
 // @desc    Register user
@@ -68,11 +86,23 @@ router.post(
   forgotPassword
 );
 
+// @desc    Validate reset token
+// @route   GET /api/auth/resetpassword/:resettoken
+// @access  Public
+router.get(
+  "/resetpassword/:resettoken",
+  authLimiter,
+  [param("resettoken").notEmpty().withMessage("Reset token is required")],
+  validate,
+  validateResetToken
+);
+
 // @desc    Reset password
 // @route   PUT /api/auth/resetpassword/:resettoken
 // @access  Public
 router.put(
   "/resetpassword/:resettoken",
+  authLimiter,
   [
     param("resettoken").notEmpty().withMessage("Reset token is required"),
     ...resetPasswordValidation,
@@ -94,7 +124,13 @@ router.get("/me", protect, getMe);
 // @desc    Update user details
 // @route   PUT /api/auth/updatedetails
 // @access  Private
-router.put("/updatedetails", protect, updateDetails);
+router.put(
+  "/updatedetails",
+  protect,
+  updateDetailsValidation,
+  validate,
+  updateDetails
+);
 
 // @desc    Update password
 // @route   PUT /api/auth/updatepassword

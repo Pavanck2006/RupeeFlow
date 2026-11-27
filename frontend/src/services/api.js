@@ -55,15 +55,31 @@ api.interceptors.response.use(
     return response.data;
   },
   (error) => {
-    if (error.response && error.response.status === 401) {
-      localStorage.removeItem(STORAGE_KEYS.token);
-      localStorage.removeItem(STORAGE_KEYS.user);
-      if (window.location.pathname !== "/login" && window.location.pathname !== "/register") {
-        window.location.href = "/login";
-      }
-      return Promise.reject(new Error("Session expired. Please log in again."));
-    }
     const responseError = error.response?.data?.error;
+    if (error.response && error.response.status === 401) {
+      const requestUrl = error.config?.url || "";
+      const isAuthAction =
+        requestUrl.includes("/auth/login") ||
+        requestUrl.includes("/auth/register") ||
+        requestUrl.includes("/auth/updatepassword");
+
+      if (!isAuthAction) {
+        localStorage.removeItem(STORAGE_KEYS.token);
+        localStorage.removeItem(STORAGE_KEYS.user);
+        const path = window.location.pathname;
+        const isPublicAuthPage =
+          path === "/login" ||
+          path === "/register" ||
+          path === "/forgot-password" ||
+          path.startsWith("/reset-password");
+        if (!isPublicAuthPage) {
+          window.location.href = "/login";
+        }
+        return Promise.reject(
+          new Error(responseError || "Session expired. Please log in again.")
+        );
+      }
+    }
     if (responseError) {
       error.message = responseError;
     }
@@ -100,13 +116,6 @@ const setStorage = (key, value) => {
 
 export const authService = {
   register: async (userData) => {
-    if (USE_MOCK) {
-      // Mock: store user in localStorage
-      const user = { ...userData, id: "user_" + Math.random().toString(36).substr(2, 9) };
-      setStorage(STORAGE_KEYS.user, user);
-      setStorage(STORAGE_KEYS.token, "mock_token_" + user.id);
-      return { user, token: "mock_token_" + user.id };
-    }
     const result = await api.post("/auth/register", userData);
     setStorage(STORAGE_KEYS.token, result.token);
     setStorage(STORAGE_KEYS.user, result.user);
@@ -114,12 +123,6 @@ export const authService = {
   },
 
   login: async (credentials) => {
-    if (USE_MOCK) {
-      const user = { id: "user_mock", name: "Demo User", email: credentials.email, currency: "INR", theme: "light", dateFormat: "dd MMM yyyy" };
-      setStorage(STORAGE_KEYS.user, user);
-      setStorage(STORAGE_KEYS.token, "mock_token_user_mock");
-      return { user, token: "mock_token_user_mock" };
-    }
     const result = await api.post("/auth/login", credentials);
     setStorage(STORAGE_KEYS.token, result.token);
     setStorage(STORAGE_KEYS.user, result.user);
@@ -127,57 +130,45 @@ export const authService = {
   },
 
   logout: async () => {
-    if (!USE_MOCK) {
-      try {
-        await api.post("/auth/logout");
-      } catch (e) {
-        // ignore
-      }
+    try {
+      await api.post("/auth/logout");
+    } catch (e) {
+      // ignore
     }
     localStorage.removeItem(STORAGE_KEYS.token);
     localStorage.removeItem(STORAGE_KEYS.user);
   },
 
   forgotPassword: async (email) => {
-    if (USE_MOCK) {
-      // Mock: simulate sending reset email
-      return { success: true, message: "If an account exists with this email, a password reset link has been sent." };
-    }
-    const { data } = await api.post("/auth/forgotpassword", { email });
-    return data;
+    return await api.post("/auth/forgotpassword", { email });
+  },
+
+  validateResetToken: async (resetToken) => {
+    return await api.get(`/auth/resetpassword/${resetToken}`);
   },
 
   resetPassword: async (resetToken, passwordData) => {
-    if (USE_MOCK) {
-      // Mock: simulate successful reset
-      return { success: true, message: "Password reset successful. You can now log in." };
-    }
-    const { data } = await api.put(`/auth/resetpassword/${resetToken}`, passwordData);
-    return data;
+    return await api.put(`/auth/resetpassword/${resetToken}`, passwordData);
   },
 
   getMe: async () => {
-    if (USE_MOCK) return getStorage(STORAGE_KEYS.user, null);
-    const { data } = await api.get("/auth/me");
-    return data;
+    const result = await api.get("/auth/me");
+    if (result?.user) {
+      setStorage(STORAGE_KEYS.user, result.user);
+    }
+    return result;
   },
 
   updateDetails: async (details) => {
-    if (USE_MOCK) {
-      const user = getStorage(STORAGE_KEYS.user, {});
-      const updated = { ...user, ...details };
-      setStorage(STORAGE_KEYS.user, updated);
-      return updated;
+    const result = await api.put("/auth/updatedetails", details);
+    if (result?.user) {
+      setStorage(STORAGE_KEYS.user, result.user);
     }
-    const { data } = await api.put("/auth/updatedetails", details);
-    setStorage(STORAGE_KEYS.user, data.user);
-    return data;
+    return result;
   },
 
   updatePassword: async (passwords) => {
-    if (USE_MOCK) return { success: true };
-    const { data } = await api.put("/auth/updatepassword", passwords);
-    return data;
+    return await api.put("/auth/updatepassword", passwords);
   },
 
   getToken: () => getStorage(STORAGE_KEYS.token, null),

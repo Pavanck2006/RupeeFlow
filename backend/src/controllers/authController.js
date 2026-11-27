@@ -35,20 +35,30 @@ export const register = asyncHandler(async (req, res, next) => {
   // Check if email already exists
   const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser) {
-    return res.status(400).json({
+    return res.status(409).json({
       success: false,
       error: "This email is already registered. Please log in.",
     });
   }
 
   // Create user (password will be hashed by the Mongoose pre-save hook)
-  const user = await User.create({
-    name,
-    email: normalizedEmail,
-    password,
-  });
+  try {
+    const user = await User.create({
+      name: name.trim(),
+      email: normalizedEmail,
+      password,
+    });
 
-  sendTokenResponse(user, 200, res);
+    sendTokenResponse(user, 201, res);
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        error: "This email is already registered. Please log in.",
+      });
+    }
+    throw err;
+  }
 });
 
 // @desc    Login user
@@ -135,9 +145,19 @@ export const updateDetails = asyncHandler(async (req, res) => {
     (key) => fieldsToUpdate[key] === undefined && delete fieldsToUpdate[key]
   );
 
-  // Normalize email if provided
+  // Normalize email if provided and prevent duplicates
   if (fieldsToUpdate.email) {
     fieldsToUpdate.email = fieldsToUpdate.email.toLowerCase().trim();
+    const existingUser = await User.findOne({
+      email: fieldsToUpdate.email,
+      _id: { $ne: req.user.id },
+    });
+    if (existingUser) {
+      return res.status(400).json({
+        success: false,
+        error: "This email is already registered. Please log in.",
+      });
+    }
   }
 
   const user = await User.findByIdAndUpdate(req.user.id, fieldsToUpdate, {
@@ -207,7 +227,8 @@ export const forgotPassword = asyncHandler(async (req, res, next) => {
     await user.save({ validateBeforeSave: false });
 
     // Build reset URL
-    const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
+    const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+    const resetUrl = `${frontendUrl}/reset-password/${resetToken}`;
 
     try {
       await sendPasswordResetEmail(normalizedEmail, resetUrl);
@@ -236,6 +257,35 @@ export const forgotPassword = asyncHandler(async (req, res, next) => {
         "If an account exists with this email, a password reset link has been sent.",
     });
   }
+});
+
+// @desc    Validate password reset token
+// @route   GET /api/auth/resetpassword/:resettoken
+// @access  Public
+export const validateResetToken = asyncHandler(async (req, res) => {
+  const { resettoken } = req.params;
+
+  const hashedToken = crypto
+    .createHash("sha256")
+    .update(resettoken)
+    .digest("hex");
+
+  const user = await User.findOne({
+    resetPasswordToken: hashedToken,
+    resetPasswordExpire: { $gt: Date.now() },
+  });
+
+  if (!user) {
+    return res.status(400).json({
+      success: false,
+      error: "Invalid or expired reset token",
+    });
+  }
+
+  res.status(200).json({
+    success: true,
+    message: "Reset token is valid",
+  });
 });
 
 // @desc    Reset password with token

@@ -19,8 +19,12 @@ const ForgotPasswordPage = () => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await forgotPassword({ email });
-      showToast({ title: "Reset email sent", message: "Check your inbox for the reset link", type: "success" });
+      const res = await forgotPassword(email.trim().toLowerCase());
+      showToast({
+        title: "Reset email requested",
+        message: res?.message || "If an account exists with this email, a password reset link has been sent.",
+        type: "success",
+      });
       setSent(true);
     } catch (err) {
       showToast({ title: "Error", message: err.message || "Failed to send reset email", type: "error" });
@@ -39,7 +43,7 @@ const ForgotPasswordPage = () => {
             </div>
             <h2 className="text-2xl font-bold text-neutral-900 dark:text-white">Check your email</h2>
             <p className="text-neutral-500 dark:text-neutral-400 mt-2">
-              We've sent a password reset link to your inbox.
+              If an account exists with this email, a password reset link has been sent.
             </p>
           </div>
           <div className="space-y-4">

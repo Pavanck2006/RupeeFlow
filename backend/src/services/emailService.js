@@ -8,14 +8,24 @@ import nodemailer from "nodemailer";
 let transporter = null;
 
 const getTransporter = () => {
+  const host = process.env.SMTP_HOST?.trim();
+  const port = parseInt(process.env.SMTP_PORT, 10) || 587;
+  const user = process.env.SMTP_USER?.trim();
+  const rawPass = process.env.SMTP_PASS?.trim();
+  const pass = host === "smtp.gmail.com" && rawPass ? rawPass.replace(/\s+/g, "") : rawPass;
+
+  if (!host || !user || !pass) {
+    throw new Error("SMTP email configuration is incomplete");
+  }
+
   if (!transporter) {
     transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT) || 587,
-      secure: process.env.SMTP_PORT === "465",
+      host,
+      port,
+      secure: String(process.env.SMTP_PORT) === "465",
       auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
+        user,
+        pass,
       },
     });
   }
@@ -27,6 +37,7 @@ export const sendPasswordResetEmail = async (email, resetUrl) => {
     from: `"RupeeFlow" <${process.env.EMAIL_FROM || process.env.SMTP_USER}>`,
     to: email,
     subject: "Password Reset Request - RupeeFlow",
+    text: `You requested a password reset for your RupeeFlow account. Open this link to set a new password (expires in 15 minutes): ${resetUrl}`,
     html: `
       <!DOCTYPE html>
       <html>

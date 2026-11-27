@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
       match: [
-        /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/,
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
         "Please provide a valid email",
       ],
     },
@@ -50,10 +50,12 @@ const userSchema = new mongoose.Schema(
     resetPasswordToken: {
       type: String,
       default: undefined,
+      select: false,
     },
     resetPasswordExpire: {
       type: Date,
       default: undefined,
+      select: false,
     },
   },
   {
@@ -66,7 +68,7 @@ const userSchema = new mongoose.Schema(
 // Hash password before saving
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) {
-    next();
+    return next();
   }
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
@@ -74,6 +76,9 @@ userSchema.pre("save", async function (next) {
 
 // Compare entered password with stored hash
 userSchema.methods.matchPassword = async function (enteredPassword) {
+  if (!enteredPassword || !this.password) {
+    return false;
+  }
   return await bcrypt.compare(enteredPassword, this.password);
 };
 

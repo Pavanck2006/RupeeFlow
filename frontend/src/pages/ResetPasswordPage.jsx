@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { Lock, Wallet, ArrowLeft, Mail } from "lucide-react";
+import { Lock, Wallet, ArrowLeft, Mail, AlertCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import Button from "@/components/common/Button";
@@ -11,10 +11,35 @@ const ResetPasswordPage = () => {
   const { resettoken } = useParams();
   const [form, setForm] = useState({ password: "", confirmPassword: "" });
   const [submitting, setSubmitting] = useState(false);
+  const [validating, setValidating] = useState(true);
+  const [tokenValid, setTokenValid] = useState(false);
   const [resetDone, setResetDone] = useState(false);
-  const { resetPassword } = useAuth();
+  const { validateResetToken, resetPassword } = useAuth();
   const { show: showToast } = useToast();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let active = true;
+    const checkToken = async () => {
+      try {
+        await validateResetToken(resettoken);
+        if (active) setTokenValid(true);
+      } catch (err) {
+        if (active) setTokenValid(false);
+      } finally {
+        if (active) setValidating(false);
+      }
+    };
+    if (resettoken) {
+      checkToken();
+    } else {
+      setValidating(false);
+      setTokenValid(false);
+    }
+    return () => {
+      active = false;
+    };
+  }, [resettoken, validateResetToken]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -44,6 +69,42 @@ const ResetPasswordPage = () => {
       setSubmitting(false);
     }
   };
+
+  if (validating) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950 px-4">
+        <Card className="w-full max-w-md mx-auto text-center py-10">
+          <p className="text-neutral-500 dark:text-neutral-400">Validating reset link...</p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!tokenValid && !resetDone) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950 px-4">
+        <Card className="w-full max-w-md mx-auto">
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-red-600 text-white mb-4">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <h2 className="text-2xl font-bold text-neutral-900 dark:text-white">Invalid or Expired Link</h2>
+            <p className="text-neutral-500 dark:text-neutral-400 mt-2">
+              This password reset link is invalid or has expired. Please request a new one.
+            </p>
+          </div>
+          <div className="space-y-3">
+            <Button onClick={() => navigate("/forgot-password")} className="w-full">
+              Request New Reset Link
+            </Button>
+            <Button variant="outline" onClick={() => navigate("/login")} className="w-full">
+              <ArrowLeft className="w-4 h-4 mr-2" /> Back to Sign In
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   if (resetDone) {
     return (

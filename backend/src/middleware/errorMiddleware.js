@@ -14,9 +14,12 @@ const errorMiddleware = (err, req, res, next) => {
 
   // Mongoose duplicate key
   if (err.code === 11000) {
-    const field = Object.keys(err.keyValue)[0];
-    const message = `Duplicate field value entered for ${field}`;
-    error = { success: false, error: message, statusCode: 400 };
+    const field = Object.keys(err.keyValue || {})[0];
+    const isEmail = field === "email";
+    const message = isEmail
+      ? "This email is already registered. Please log in."
+      : `Duplicate field value entered for ${field || "field"}`;
+    error = { success: false, error: message, statusCode: isEmail ? 409 : 400 };
   }
 
   // Mongoose validation error

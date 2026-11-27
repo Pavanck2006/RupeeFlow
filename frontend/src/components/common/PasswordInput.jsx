@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import Input from "@/components/common/Input";
+import { cn } from "@/utils/cn";
 
 const PasswordInput = ({ className, ...props }) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -18,7 +19,7 @@ const PasswordInput = ({ className, ...props }) => {
     <div className="relative">
       <Input
         type={showPassword ? "text" : "password"}
-        className="pl-10 pr-10"
+        className={cn("pl-10 pr-10", className)}
         {...props}
       />
       <button

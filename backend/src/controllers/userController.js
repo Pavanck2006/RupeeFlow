@@ -1,5 +1,5 @@
 import asyncHandler from "express-async-handler";
-import User from "../models/User.js";
+import User from "../models/User.model.js";
 import Transaction from "../models/Transaction.js";
 
 // @desc    Get user profile and settings

@@ -11,6 +11,8 @@ import CategoriesPage from "@/pages/CategoriesPage";
 import SettingsPage from "@/pages/SettingsPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
+import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
+import ResetPasswordPage from "@/pages/ResetPasswordPage";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 
@@ -133,6 +135,22 @@ function App() {
         element={
           <GuestRoutes>
             <RegisterPage />
+          </GuestRoutes>
+        }
+      />
+      <Route
+        path="forgot-password"
+        element={
+          <GuestRoutes>
+            <ForgotPasswordPage />
+          </GuestRoutes>
+        }
+      />
+      <Route
+        path="reset-password/:resettoken"
+        element={
+          <GuestRoutes>
+            <ResetPasswordPage />
           </GuestRoutes>
         }
       />
