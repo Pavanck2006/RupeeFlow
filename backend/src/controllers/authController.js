@@ -3,6 +3,27 @@ import crypto from "crypto";
 import User from "../models/User.model.js";
 import { sendPasswordResetEmail } from "../services/emailService.js";
 
+export const getAccountStatus = asyncHandler(async (req, res) => {
+  const accountId = req.query.accountId;
+  let user = null;
+
+  if (accountId) {
+    user = await User.findById(accountId);
+  }
+  if (!user) {
+    const users = await User.find({}).select("_id name").limit(2);
+    user = users.length === 1 ? users[0] : null;
+  }
+  const accountCount = await User.countDocuments({});
+
+  res.status(200).json({
+    success: true,
+    exists: accountCount > 0,
+    name: user?.name || null,
+    accountId: user?._id?.toString() || null,
+  });
+});
+
 // Generate token and set cookie
 const sendTokenResponse = (user, statusCode, res) => {
   const token = user.getSignedJwtToken();
@@ -27,17 +48,24 @@ const sendTokenResponse = (user, statusCode, res) => {
 // @route   POST /api/auth/register
 // @access  Public
 export const register = asyncHandler(async (req, res, next) => {
-  const { name, email, password } = req.body;
+  const { name, password, confirmPassword } = req.body;
 
-  // Normalize email
-  const normalizedEmail = email.toLowerCase().trim();
-
-  // Check if email already exists
-  const existingUser = await User.findOne({ email: normalizedEmail });
-  if (existingUser) {
-    return res.status(409).json({
+  if (!name || !password) {
+    return res.status(400).json({
       success: false,
-      error: "This email is already registered. Please log in.",
+      error: "Name and password are required.",
+    });
+  }
+  if (password.length < 6) {
+    return res.status(400).json({
+      success: false,
+      error: "Password must be at least 6 characters.",
+    });
+  }
+  if (confirmPassword !== undefined && password !== confirmPassword) {
+    return res.status(400).json({
+      success: false,
+      error: "Passwords do not match.",
     });
   }
 
@@ -45,7 +73,6 @@ export const register = asyncHandler(async (req, res, next) => {
   try {
     const user = await User.create({
       name: name.trim(),
-      email: normalizedEmail,
       password,
     });
 
@@ -54,7 +81,7 @@ export const register = asyncHandler(async (req, res, next) => {
     if (err.code === 11000) {
       return res.status(409).json({
         success: false,
-        error: "This email is already registered. Please log in.",
+        error: "An account already exists. Please log in.",
       });
     }
     throw err;
@@ -65,38 +92,45 @@ export const register = asyncHandler(async (req, res, next) => {
 // @route   POST /api/auth/login
 // @access  Public
 export const login = asyncHandler(async (req, res, next) => {
-  const { email, password } = req.body;
+  const { password } = req.body;
 
-  // Validate email & password
-  if (!email || !password) {
+  if (!password) {
     return res.status(400).json({
       success: false,
-      error: "Please provide an email and password",
+      error: "Please enter your password.",
     });
   }
 
-  // Normalize email
-  const normalizedEmail = email.toLowerCase().trim();
+  const users = await User.find({}).select("+password");
+  if (users.length === 0) {
+    return res.status(404).json({
+      success: false,
+      error: "No account exists. Please create an account.",
+    });
+  }
 
-  // Check for user (explicitly select password since it's excluded by default)
-  const user = await User.findOne({ email: normalizedEmail }).select("+password");
+  const matches = [];
+  for (const candidate of users) {
+    if (await candidate.matchPassword(password)) {
+      matches.push(candidate);
+    }
+  }
 
-  if (!user) {
+  if (matches.length === 0) {
     return res.status(401).json({
       success: false,
-      error: "Invalid email or password",
+      error: "Incorrect password. Please try again.",
     });
   }
 
-  // Check if password matches
-  const isMatch = await user.matchPassword(password);
-
-  if (!isMatch) {
-    return res.status(401).json({
+  if (matches.length > 1) {
+    return res.status(409).json({
       success: false,
-      error: "Invalid email or password",
+      error: "Multiple accounts use this password. Please use a unique password.",
     });
   }
+
+  const user = matches[0];
 
   sendTokenResponse(user, 200, res);
 });

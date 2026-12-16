@@ -4,15 +4,15 @@
  */
 
 import { useState, useEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import Sidebar from "@/components/layout/Sidebar";
 import TopNav from "@/components/layout/TopNav";
 import { ToastProvider } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-
 const MainLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
 
   // Close sidebar on route change
@@ -22,6 +22,7 @@ const MainLayout = () => {
 
   const handleLogout = async () => {
     await logout();
+    navigate("/login", { replace: true });
   };
 
   return (

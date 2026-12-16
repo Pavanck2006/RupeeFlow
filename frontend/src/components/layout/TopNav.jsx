@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { Menu, Search, Bell, User, Settings as SettingsIcon, CheckCircle2 } from "lucide-react";
+import { Menu, Search, Bell, User, Settings as SettingsIcon, CheckCircle2, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTransactions } from "@/context/TransactionContext";
 import { formatCurrency } from "@/utils/formatters";
@@ -196,16 +196,16 @@ const TopNav = ({ onMenuToggle, user, onLogout }) => {
                 <SettingsIcon className="w-4 h-4" />
                 Settings
               </button>
-              <div className="border-t border-neutral-200 my-1 dark:border-neutral-800" />
+              <div className="my-1 border-t border-neutral-200 dark:border-neutral-800" />
               <button
                 onClick={() => {
                   setUserOpen(false);
                   onLogout();
                 }}
-                className="w-full flex items-center gap-3 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
+                className="w-full flex items-center gap-3 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
               >
-                <span className="w-4 h-4">↗</span>
-                Sign out
+                <LogOut className="w-4 h-4" />
+                Logout
               </button>
             </div>
           )}

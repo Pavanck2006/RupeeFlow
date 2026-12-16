@@ -36,6 +36,7 @@ const STORAGE_KEYS = {
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
+  withCredentials: true,
 });
 
 // Attach JWT token to every request
@@ -68,17 +69,8 @@ api.interceptors.response.use(
       if (!isAuthAction) {
         localStorage.removeItem(STORAGE_KEYS.token);
         localStorage.removeItem(STORAGE_KEYS.user);
-        const path = window.location.pathname;
-        const isPublicAuthPage =
-          path === "/login" ||
-          path === "/register" ||
-          path === "/forgot-password" ||
-          path.startsWith("/reset-password");
-        if (!isPublicAuthPage) {
-          window.location.href = "/login";
-        }
         return Promise.reject(
-          new Error(responseError || "Session expired. Please log in again.")
+          new Error(responseError || "Unauthorized request.")
         );
       }
     }
@@ -117,6 +109,12 @@ const setStorage = (key, value) => {
 /* ------------------------------------------------------------------ */
 
 export const authService = {
+  getAccountStatus: async () => {
+    const savedUser = getStorage(STORAGE_KEYS.user, null);
+    const accountId = savedUser?._id;
+    const suffix = accountId ? `?accountId=${encodeURIComponent(accountId)}` : "";
+    return api.get(`/auth/account${suffix}`);
+  },
   register: async (userData) => {
     const result = await api.post("/auth/register", userData);
     setStorage(STORAGE_KEYS.token, result.token);

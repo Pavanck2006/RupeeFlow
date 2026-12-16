@@ -11,6 +11,7 @@ import {
   forgotPassword,
   validateResetToken,
   resetPassword,
+  getAccountStatus,
 } from "../controllers/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { validate } from "../middleware/validationMiddleware.js";
@@ -27,14 +28,15 @@ const authLimiter = rateLimit({
 // Validation chains
 const registerValidation = [
   body("name").trim().notEmpty().withMessage("Name is required"),
-  body("email").trim().isEmail().withMessage("Please provide a valid email"),
   body("password")
     .isLength({ min: 6 })
     .withMessage("Password must be at least 6 characters"),
+  body("confirmPassword")
+    .custom((value, { req }) => value === req.body.password)
+    .withMessage("Passwords do not match"),
 ];
 
 const loginValidation = [
-  body("email").trim().isEmail().withMessage("Please provide a valid email"),
   body("password").notEmpty().withMessage("Password is required"),
 ];
 
@@ -69,6 +71,7 @@ const updateDetailsValidation = [
 // @route   POST /api/auth/register
 // @access  Public
 router.post("/register", authLimiter, registerValidation, validate, register);
+router.get("/account", getAccountStatus);
 
 // @desc    Login user
 // @route   POST /api/auth/login

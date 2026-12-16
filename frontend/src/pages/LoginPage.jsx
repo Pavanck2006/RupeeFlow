@@ -1,104 +1,94 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, Wallet } from "lucide-react";
+import { Lock, Wallet, AlertCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import Button from "@/components/common/Button";
-import Input from "@/components/common/Input";
-import Card from "@/components/common/Card";
-import ThemeToggle from "@/components/common/ThemeToggle";
 import PasswordInput from "@/components/common/PasswordInput";
 
 const LoginPage = () => {
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const { login } = useAuth();
+  const { login, account } = useAuth();
   const { show: showToast } = useToast();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
     setSubmitting(true);
     try {
-      await login({ email: form.email, password: form.password });
+      await login({ password });
       showToast({ title: "Welcome back", message: "You are logged in", type: "success" });
       navigate("/");
     } catch (err) {
-      showToast({ title: "Login failed", message: err.message || "Invalid email or password", type: "error" });
+      const message = err.message || "Incorrect password. Please try again.";
+      setError(message);
+      showToast({ title: "Login failed", message, type: "error" });
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950 px-4">
-      <Card className="w-full max-w-md mx-auto">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-brand-600 text-white mb-4">
-            <Wallet className="w-6 h-6" />
+    <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4 py-10 text-white">
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute -top-32 -left-32 h-96 w-96 rounded-full bg-emerald-500/10 blur-3xl" />
+        <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl" />
+      </div>
+      <main className="relative w-full max-w-md rounded-3xl border border-emerald-400/10 bg-slate-900/90 p-6 shadow-2xl shadow-black/40 sm:p-8">
+        <div className="mb-8 text-center">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20">
+            <Wallet className="h-8 w-8" />
           </div>
-          <ThemeToggle className="w-8 h-8 rounded-lg border border-neutral-200 bg-white flex items-center justify-center text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-neutral-900 dark:text-white">Welcome back</h2>
-          <p className="text-neutral-500 dark:text-neutral-400 mt-2">
-            Sign in to manage your finances
-          </p>
+          <p className="mb-2 text-xs font-bold tracking-[0.35em] text-emerald-400">RUPEE FLOW</p>
+          <h1 className="text-2xl font-bold sm:text-3xl">Welcome Back</h1>
+          {account.name && (
+            <p className="mt-2 text-sm text-slate-300">
+              <span className="font-semibold text-emerald-400">{account.name}</span>, enter your password
+            </p>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-              Email address
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-              <Input
-                type="email"
-                placeholder="you@example.com"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="pl-10"
-                required
-              />
+          {error && (
+            <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-sm text-red-300">
+              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+              <span>{error}</span>
             </div>
-          </div>
-
+          )}
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-              Password
-            </label>
+            <label className="text-sm font-medium text-slate-300">Password</label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+              <Lock className="absolute left-4 top-1/2 z-10 w-4 h-4 -translate-y-1/2 text-slate-500" />
               <PasswordInput
-                placeholder="••••••••"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="rounded-xl border-slate-700 bg-slate-950/70 pl-11 text-white placeholder:text-slate-600 focus:border-emerald-500 focus:ring-emerald-500"
                 required
               />
             </div>
-            <button
-              type="button"
-              onClick={() => navigate("/forgot-password")}
-              className="text-xs text-brand-600 dark:text-brand-400 hover:underline mt-1"
-              aria-label="Forgot password"
-            >
-              Forgot Password?
-            </button>
           </div>
-
-          <Button type="submit" className="w-full" disabled={submitting}>
-            {submitting ? "Signing in..." : "Sign in"}
+          <Button
+            type="submit"
+            className="w-full rounded-xl bg-emerald-500 py-3 font-semibold text-slate-950 hover:bg-emerald-400"
+            disabled={submitting}
+          >
+            {submitting ? "Signing in..." : "Login"}
           </Button>
-        </form>
-
-        <div className="mt-8 text-center">
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            Don't have an account?{" "}
-            <Link to="/register" className="text-brand-600 dark:text-brand-400 hover:underline font-medium">
-              Sign up
+          <p className="text-center text-sm text-slate-400">
+            New user?{" "}
+            <Link
+              to="/register"
+              className="font-semibold text-emerald-400 hover:text-emerald-300 hover:underline"
+            >
+              Create Account
             </Link>
           </p>
-        </div>
-      </Card>
+        </form>
+      </main>
     </div>
   );
 };
