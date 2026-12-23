@@ -1,7 +1,16 @@
+import { isProduction } from "../config/runtime.js";
+
 // Error middleware
 const errorMiddleware = (err, req, res, next) => {
   let error = { ...err };
   error.message = err.message;
+
+  if (err.message === "Not allowed by CORS") {
+    return res.status(403).json({
+      success: false,
+      error: "Origin not allowed",
+    });
+  }
 
   // Log error for debugging
   console.error(err.stack);
@@ -40,7 +49,8 @@ const errorMiddleware = (err, req, res, next) => {
   res.status(error.statusCode || 500).json({
     success: false,
     error: error.message || "Server Error",
-    ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
+    ...(process.env.NODE_ENV === "development" &&
+      !isProduction() && { stack: err.stack }),
   });
 };
 

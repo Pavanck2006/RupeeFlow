@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Lock, User, Wallet, AlertCircle } from "lucide-react";
+import { Lock, User, Wallet, AlertCircle, Mail } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import Button from "@/components/common/Button";
@@ -8,7 +8,12 @@ import Input from "@/components/common/Input";
 import PasswordInput from "@/components/common/PasswordInput";
 
 const RegisterPage = () => {
-  const [form, setForm] = useState({ name: "", password: "", confirmPassword: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const { register } = useAuth();
@@ -34,6 +39,7 @@ const RegisterPage = () => {
     try {
       await register({
         name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
         password: form.password,
         confirmPassword: form.confirmPassword,
       });
@@ -87,6 +93,23 @@ const RegisterPage = () => {
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 className="rounded-xl border-slate-700 bg-slate-950/70 pl-11 text-white placeholder:text-slate-600 focus:border-emerald-500 focus:ring-emerald-500"
+                required
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-slate-300">
+              Email
+            </label>
+            <div className="relative">
+              <Mail className="absolute left-4 top-1/2 z-10 w-4 h-4 -translate-y-1/2 text-slate-500" />
+              <Input
+                type="email"
+                placeholder="you@example.com"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                className="rounded-xl border-slate-700 bg-slate-950/70 pl-11 text-white placeholder:text-slate-600 focus:border-emerald-500 focus:ring-emerald-500"
+                autoComplete="email"
                 required
               />
             </div>

@@ -4,6 +4,10 @@ import cors from "cors";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import errorMiddleware from "./middleware/errorMiddleware.js";
+import {
+  DEFAULT_FRONTEND_ORIGIN,
+  isProduction,
+} from "./config/runtime.js";
 
 const app = express();
 
@@ -14,22 +18,21 @@ app.set("trust proxy", 1);
 app.use(helmet());
 
 // CORS configuration
-const frontendUrl = process.env.FRONTEND_URL?.trim();
-if (process.env.NODE_ENV === "production" && !frontendUrl) {
-  throw new Error("FRONTEND_URL must be configured with the deployed frontend origin in production.");
-}
-
-const allowedOrigins = (frontendUrl || "http://localhost:5173")
-  .split(",")
-  .map((o) => o.trim().replace(/\/+$/, ""));
+const allowedOrigins = new Set([
+  DEFAULT_FRONTEND_ORIGIN,
+  ...((process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean)),
+]);
 
 app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) return callback(null, true);
+      if (allowedOrigins.has(origin)) return callback(null, true);
       if (
-        process.env.NODE_ENV !== "production" &&
+        !isProduction() &&
         /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
       ) {
         return callback(null, true);

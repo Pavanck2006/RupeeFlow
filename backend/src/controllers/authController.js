@@ -6,6 +6,10 @@ import {
   getDemoCredentials,
   isDemoLoginEnabled,
 } from "../services/demoAuthService.js";
+import {
+  DEFAULT_FRONTEND_ORIGIN,
+  isProduction,
+} from "../config/runtime.js";
 
 export const getAccountStatus = asyncHandler(async (req, res) => {
   const accountId = req.query.accountId;
@@ -46,8 +50,8 @@ const sendTokenResponse = (user, statusCode, res) => {
   const options = {
     expires: new Date(Date.now() + cookieExpireDays * 24 * 60 * 60 * 1000),
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isProduction(),
+    sameSite: isProduction() ? "none" : "lax",
     path: "/",
   };
 
@@ -62,12 +66,12 @@ const sendTokenResponse = (user, statusCode, res) => {
 // @route   POST /api/auth/register
 // @access  Public
 export const register = asyncHandler(async (req, res, next) => {
-  const { name, password, confirmPassword } = req.body;
+  const { name, email, password, confirmPassword } = req.body;
 
-  if (!name || !password) {
+  if (!name || !email || !password) {
     return res.status(400).json({
       success: false,
-      error: "Name and password are required.",
+      error: "Name, email, and password are required.",
     });
   }
   if (password.length < 6) {
@@ -87,6 +91,7 @@ export const register = asyncHandler(async (req, res, next) => {
   try {
     const user = await User.create({
       name: name.trim(),
+      email: email.trim().toLowerCase(),
       password,
     });
 
@@ -171,8 +176,8 @@ export const login = asyncHandler(async (req, res, next) => {
 export const logout = asyncHandler(async (req, res) => {
   res.clearCookie("token", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isProduction(),
+    sameSite: isProduction() ? "none" : "lax",
     path: "/",
   });
 
@@ -318,7 +323,10 @@ export const forgotPassword = asyncHandler(async (req, res, next) => {
     await user.save({ validateBeforeSave: false });
 
     // Build reset URL
-    const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+    const frontendUrl = (
+      process.env.FRONTEND_URL?.split(",")[0].trim() ||
+      (isProduction() ? DEFAULT_FRONTEND_ORIGIN : "http://localhost:5173")
+    ).replace(/\/+$/, "");
     const resetUrl = `${frontendUrl}/reset-password/${resetToken}`;
 
     try {

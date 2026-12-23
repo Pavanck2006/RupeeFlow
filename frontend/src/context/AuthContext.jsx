@@ -14,6 +14,11 @@ export const AuthProvider = ({ children }) => {
         const status = await authService.getAccountStatus();
         setAccount(status);
 
+        if (!authService.isAuthenticated()) {
+          setUser(null);
+          return;
+        }
+
         const data = await authService.getMe();
         setUser(data.user || data);
       } catch (error) {

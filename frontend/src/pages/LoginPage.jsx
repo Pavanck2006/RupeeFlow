@@ -35,12 +35,11 @@ const LoginPage = () => {
     };
   }, []);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleLogin = async (credentials) => {
     setError("");
     setSubmitting(true);
     try {
-      await login({ email: email.trim() || undefined, password });
+      await login(credentials);
       showToast({ title: "Welcome back", message: "You are logged in", type: "success" });
       navigate("/");
     } catch (err) {
@@ -50,6 +49,11 @@ const LoginPage = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    return handleLogin({ email: email.trim() || undefined, password });
   };
 
   return (
@@ -75,9 +79,20 @@ const LoginPage = () => {
         <form onSubmit={handleSubmit} className="space-y-5">
           {demoCredentials && (
             <section className="rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3 text-sm" aria-label="Demo credentials">
-              <p className="mb-2 font-semibold text-emerald-300">Demo account</p>
+              <p className="mb-2 font-semibold text-emerald-300">Demo Login</p>
               <p className="text-slate-300">Email: <span className="font-mono text-white">{demoCredentials.email}</span></p>
               <p className="text-slate-300">Password: <span className="font-mono text-white">{demoCredentials.password}</span></p>
+              <Button
+                type="button"
+                className="mt-3 w-full rounded-xl border border-emerald-400/30 bg-emerald-500/10 py-2 font-semibold text-emerald-200 hover:bg-emerald-500/20"
+                disabled={submitting}
+                onClick={() => handleLogin({
+                  email: demoCredentials.email,
+                  password: demoCredentials.password,
+                })}
+              >
+                {submitting ? "Signing in..." : "Login with Demo Account"}
+              </Button>
             </section>
           )}
           {demoCredentialsError && (

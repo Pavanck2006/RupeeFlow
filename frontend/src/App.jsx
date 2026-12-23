@@ -14,21 +14,19 @@ import RegisterPage from "@/pages/RegisterPage";
 import { useAuth } from "@/context/AuthContext";
 
 const ProtectedRoutes = ({ children }) => {
-  const { isAuthenticated, account, loading } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
 
   if (loading) return null;
-  if (!account.exists) return <Navigate to="/register" replace />;
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />;
   return children;
 };
 
-const GuestRoutes = ({ children, mode }) => {
-  const { isAuthenticated, account, loading } = useAuth();
+const GuestRoutes = ({ children }) => {
+  const { isAuthenticated, loading } = useAuth();
 
   if (loading) return null;
-  if (account.exists && isAuthenticated) return <Navigate to="/" replace />;
-  if (mode === "login" && !account.exists) return <Navigate to="/register" replace />;
+  if (isAuthenticated) return <Navigate to="/" replace />;
   return children;
 };
 
@@ -45,8 +43,8 @@ function App() {
         <Route path="categories" element={<ProtectedRoutes><CategoriesPage /></ProtectedRoutes>} />
         <Route path="settings" element={<ProtectedRoutes><SettingsPage /></ProtectedRoutes>} />
       </Route>
-      <Route path="/register" element={<GuestRoutes mode="register"><RegisterPage /></GuestRoutes>} />
-      <Route path="/login" element={<GuestRoutes mode="login"><LoginPage /></GuestRoutes>} />
+      <Route path="/register" element={<GuestRoutes><RegisterPage /></GuestRoutes>} />
+      <Route path="/login" element={<GuestRoutes><LoginPage /></GuestRoutes>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

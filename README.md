@@ -33,7 +33,7 @@ cd ../frontend && npm install
 ```
 PORT=5000
 NODE_ENV=development
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/rupeeflow?retryWrites=true&w=majority
+MONGO_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/rupeeflow?retryWrites=true&w=majority
 JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
 JWT_EXPIRE=7d
 COOKIE_EXPIRE=7
@@ -86,7 +86,7 @@ Once running, the API is at `http://localhost:5000` and the frontend is at `http
 Set the Vercel project root directory to `frontend`, use `npm run build` as the build command, and `dist` as the output directory. Set these environment variables for Production (and Preview if used):
 
 ```text
-VITE_API_BASE_URL=https://rupeeflow-af6t.onrender.com/api
+VITE_API_BASE_URL=https://rupeeflow-2.onrender.com/api
 VITE_MOCK_MODE=false
 ```
 
@@ -94,7 +94,7 @@ Production builds fail if `VITE_API_BASE_URL` is missing, not HTTPS, points to l
 
 ### Backend host
 
-Deploy the `backend/` directory with `npm install` and `npm start`. Configure:
+Deploy the `backend/` directory on Render with `npm install` and `npm start`. Configure:
 
 ```text
 NODE_ENV=production
@@ -102,12 +102,14 @@ MONGO_URI=<MongoDB Atlas connection string>
 JWT_SECRET=<strong random secret>
 JWT_EXPIRE=7d
 COOKIE_EXPIRE=7
-FRONTEND_URL=https://<your-vercel-domain>
+FRONTEND_URL=https://rupee-flow-ixr1-psi.vercel.app
 DEMO_LOGIN_ENABLED=true
 DEMO_LOGIN_EMAIL=demo@rupeeflow.com
-DEMO_LOGIN_PASSWORD=<the temporary demo password>
+DEMO_LOGIN_PASSWORD=RupeeFlow@123
 ```
 
-`FRONTEND_URL` must be the exact deployed frontend origin (scheme and host, no path); separate multiple allowed origins with commas. The API uses credentialed CORS and secure, `SameSite=None` HTTP-only JWT cookies in production. Keep MongoDB, JWT, SMTP, and demo-login variables on the backend only. MongoDB must be reachable from the backend host.
+Render supplies `PORT`. `FRONTEND_URL` is the exact deployed frontend origin (scheme and host, no path); separate additional allowed origins with commas. The deployed frontend origin is also allow-listed by the backend. The API uses credentialed CORS and secure, `SameSite=None` HTTP-only JWT cookies on Render. Keep MongoDB, JWT, SMTP, and demo-login variables on the backend only. In Atlas, allow connections from the Render service's outbound IP addresses.
 
-When demo login is enabled, the server provisions the demo user in MongoDB with the normal bcrypt password hash and uses the existing JWT-cookie authentication. The login page retrieves and displays the credentials from the backend only while this feature is enabled. These credentials are intentionally public for testing and must not be used for sensitive data. Disable access by setting `DEMO_LOGIN_ENABLED=false` and redeploying; existing demo JWTs are rejected once disabled.
+When demo login is enabled, the server provisions the demo user in MongoDB (including when the database has no users) with the normal bcrypt password hash and uses the existing JWT-cookie authentication. The login page fetches and displays the credentials from the backend and provides a Demo Login button; the password is not embedded in frontend source. These credentials are intentionally public for testing and must not be used for sensitive data. If the demo email is already owned by a non-demo user, startup stops rather than changing that user's account. Disable demo access with `DEMO_LOGIN_ENABLED=false` and redeploy; existing demo JWTs are rejected once disabled.
+
+Authentication routes include `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/auth/account`, and `GET /api/auth/demo-credentials`. Registration requires name, email, password, and confirmPassword. Passwords are hashed by the existing Mongoose model hook.
