@@ -12,6 +12,7 @@ import {
   validateResetToken,
   resetPassword,
   getAccountStatus,
+  getDemoLoginCredentials,
 } from "../controllers/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { validate } from "../middleware/validationMiddleware.js";
@@ -37,6 +38,11 @@ const registerValidation = [
 ];
 
 const loginValidation = [
+  body("email")
+    .optional({ values: "falsy" })
+    .trim()
+    .isEmail()
+    .withMessage("Please provide a valid email"),
   body("password").notEmpty().withMessage("Password is required"),
 ];
 
@@ -72,6 +78,7 @@ const updateDetailsValidation = [
 // @access  Public
 router.post("/register", authLimiter, registerValidation, validate, register);
 router.get("/account", getAccountStatus);
+router.get("/demo-credentials", getDemoLoginCredentials);
 
 // @desc    Login user
 // @route   POST /api/auth/login

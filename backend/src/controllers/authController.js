@@ -2,6 +2,10 @@ import asyncHandler from "express-async-handler";
 import crypto from "crypto";
 import User from "../models/User.model.js";
 import { sendPasswordResetEmail } from "../services/emailService.js";
+import {
+  getDemoCredentials,
+  isDemoLoginEnabled,
+} from "../services/demoAuthService.js";
 
 export const getAccountStatus = asyncHandler(async (req, res) => {
   const accountId = req.query.accountId;
@@ -24,17 +28,27 @@ export const getAccountStatus = asyncHandler(async (req, res) => {
   });
 });
 
+export const getDemoLoginCredentials = asyncHandler(async (req, res) => {
+  const credentials = getDemoCredentials();
+  res.status(200).json({
+    success: true,
+    data: credentials
+      ? { enabled: true, email: credentials.email, password: credentials.password }
+      : { enabled: false },
+  });
+});
+
 // Generate token and set cookie
 const sendTokenResponse = (user, statusCode, res) => {
   const token = user.getSignedJwtToken();
+  const cookieExpireDays = Number(process.env.COOKIE_EXPIRE) || 7;
 
   const options = {
-    expires: new Date(
-      Date.now() + process.env.COOKIE_EXPIRE * 24 * 60 * 60 * 1000
-    ),
+    expires: new Date(Date.now() + cookieExpireDays * 24 * 60 * 60 * 1000),
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    path: "/",
   };
 
   res.status(statusCode).cookie("token", token, options).json({
@@ -93,6 +107,7 @@ export const register = asyncHandler(async (req, res, next) => {
 // @access  Public
 export const login = asyncHandler(async (req, res, next) => {
   const { password } = req.body;
+  const email = req.body.email?.trim().toLowerCase();
 
   if (!password) {
     return res.status(400).json({
@@ -101,7 +116,22 @@ export const login = asyncHandler(async (req, res, next) => {
     });
   }
 
-  const users = await User.find({}).select("+password");
+  if (email) {
+    const user = await User.findOne({ email }).select("+password");
+    if (
+      !user ||
+      (user.isDemo && !isDemoLoginEnabled()) ||
+      !(await user.matchPassword(password))
+    ) {
+      return res.status(401).json({
+        success: false,
+        error: "Invalid email or password.",
+      });
+    }
+    return sendTokenResponse(user, 200, res);
+  }
+
+  const users = await User.find({ isDemo: { $ne: true } }).select("+password");
   if (users.length === 0) {
     return res.status(404).json({
       success: false,
@@ -139,9 +169,11 @@ export const login = asyncHandler(async (req, res, next) => {
 // @route   POST /api/auth/logout
 // @access  Private
 export const logout = asyncHandler(async (req, res) => {
-  res.cookie("token", "none", {
-    expires: new Date(Date.now() + 10 * 1000),
+  res.clearCookie("token", {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    path: "/",
   });
 
   res.status(200).json({
@@ -166,6 +198,17 @@ export const getMe = asyncHandler(async (req, res) => {
 // @route   PUT /api/auth/updatedetails
 // @access  Private
 export const updateDetails = asyncHandler(async (req, res) => {
+  if (
+    req.user.isDemo &&
+    req.body.email &&
+    req.body.email.trim().toLowerCase() !== req.user.email
+  ) {
+    return res.status(403).json({
+      success: false,
+      error: "The demo account email cannot be changed.",
+    });
+  }
+
   const fieldsToUpdate = {
     name: req.body.name,
     email: req.body.email,
@@ -209,6 +252,13 @@ export const updateDetails = asyncHandler(async (req, res) => {
 // @route   PUT /api/auth/updatepassword
 // @access  Private
 export const updatePassword = asyncHandler(async (req, res, next) => {
+  if (req.user.isDemo) {
+    return res.status(403).json({
+      success: false,
+      error: "The demo account password cannot be changed.",
+    });
+  }
+
   const user = await User.findById(req.user.id).select("+password");
 
   // Check current password
@@ -245,6 +295,13 @@ export const forgotPassword = asyncHandler(async (req, res, next) => {
   const user = await User.findOne({ email: normalizedEmail });
 
   if (user) {
+    if (user.isDemo) {
+      return res.status(403).json({
+        success: false,
+        error: "Password reset is unavailable for the demo account.",
+      });
+    }
+
     // Generate reset token
     const resetToken = crypto.randomBytes(32).toString("hex");
 
@@ -352,6 +409,13 @@ export const resetPassword = asyncHandler(async (req, res, next) => {
     return res.status(400).json({
       success: false,
       error: "Invalid or expired reset token",
+    });
+  }
+
+  if (user.isDemo) {
+    return res.status(403).json({
+      success: false,
+      error: "Password reset is unavailable for the demo account.",
     });
   }
 

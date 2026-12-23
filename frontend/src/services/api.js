@@ -13,8 +13,8 @@ import MOCK_TRANSACTIONS from "../data/mockTransactions";
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, PAYMENT_METHODS, CURRENCY } from "../data/categories";
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  "https://rupeeflow-af6t.onrender.com/api";
+  import.meta.env.VITE_API_BASE_URL?.trim() ||
+  (import.meta.env.DEV ? "http://localhost:5000/api" : "");
 const MOCK_MODE = import.meta.env.VITE_MOCK_MODE === "false" ? false : import.meta.env.VITE_MOCK_MODE === "true";
 
 // Default to real API when env not explicitly set to true
@@ -109,6 +109,7 @@ const setStorage = (key, value) => {
 /* ------------------------------------------------------------------ */
 
 export const authService = {
+  getDemoCredentials: async () => api.get("/auth/demo-credentials"),
   getAccountStatus: async () => {
     const savedUser = getStorage(STORAGE_KEYS.user, null);
     const accountId = savedUser?._id;

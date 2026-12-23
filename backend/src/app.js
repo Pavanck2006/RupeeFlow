@@ -14,7 +14,12 @@ app.set("trust proxy", 1);
 app.use(helmet());
 
 // CORS configuration
-const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
+const frontendUrl = process.env.FRONTEND_URL?.trim();
+if (process.env.NODE_ENV === "production" && !frontendUrl) {
+  throw new Error("FRONTEND_URL must be configured with the deployed frontend origin in production.");
+}
+
+const allowedOrigins = (frontendUrl || "http://localhost:5173")
   .split(",")
   .map((o) => o.trim().replace(/\/+$/, ""));
 

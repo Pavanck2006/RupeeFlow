@@ -35,6 +35,7 @@ export const AuthProvider = ({ children }) => {
   const login = useCallback(async (credentials) => {
     const data = await authService.login(credentials);
     setUser(data.user || data);
+    setAccount({ exists: true, name: data.user?.name || data.name || null });
     return data;
   }, []);
 

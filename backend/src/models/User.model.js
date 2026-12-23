@@ -48,6 +48,10 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "user",
     },
+    isDemo: {
+      type: Boolean,
+      default: false,
+    },
     resetPasswordToken: {
       type: String,
       default: undefined,
@@ -85,15 +89,20 @@ userSchema.methods.matchPassword = async function (enteredPassword) {
 
 // Generate JWT token
 userSchema.methods.getSignedJwtToken = function () {
-  return jwt.sign({ id: this._id }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRE,
-  });
+  return jwt.sign(
+    { id: this._id, ...(this.isDemo ? { demo: true } : {}) },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: process.env.JWT_EXPIRE || "7d",
+    }
+  );
 };
 
 // Exclude password from JSON output
 userSchema.methods.toJSON = function () {
   const obj = this.toObject();
   delete obj.password;
+  delete obj.isDemo;
   delete obj.resetPasswordToken;
   delete obj.resetPasswordExpire;
   delete obj.__v;

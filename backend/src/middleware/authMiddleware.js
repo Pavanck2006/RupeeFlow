@@ -31,10 +31,14 @@ export const protect = async (req, res, next) => {
 
     const user = await User.findById(decoded.id);
 
-    if (!user) {
+    if (
+      !user ||
+      Boolean(decoded.demo) !== Boolean(user.isDemo) ||
+      (decoded.demo && process.env.DEMO_LOGIN_ENABLED !== "true")
+    ) {
       return res.status(401).json({
         success: false,
-        error: "User not found",
+        error: "Not authorized to access this route",
       });
     }
 
