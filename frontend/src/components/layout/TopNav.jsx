@@ -4,9 +4,10 @@
  */
 
 import { useState } from "react";
-import { Menu, Search, Bell, User, Settings as SettingsIcon, CheckCircle2, LogOut } from "lucide-react";
+import { Menu, Search, Bell, User, Settings as SettingsIcon, CheckCircle2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTransactions } from "@/context/TransactionContext";
+import { PERSONAL_PROFILE_NAME } from "@/config/profile";
 import { formatCurrency } from "@/utils/formatters";
 import { cn } from "@/utils/cn";
 
@@ -16,7 +17,7 @@ const MOCK_NOTIFICATIONS = [
   { id: "3", title: "Weekly summary", message: "Your total spending this week: ₹5,400.00", read: true, time: "1d ago" },
 ];
 
-const TopNav = ({ onMenuToggle, user, onLogout }) => {
+const TopNav = ({ onMenuToggle }) => {
   const [userOpen, setUserOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([...MOCK_NOTIFICATIONS]);
@@ -177,7 +178,7 @@ const TopNav = ({ onMenuToggle, user, onLogout }) => {
           >
             <User className="w-6 h-6" />
             <span className="hidden sm:block text-xs font-medium text-neutral-900 dark:text-neutral-100">
-              {user?.name || "Profile"}
+              {PERSONAL_PROFILE_NAME}
             </span>
           </button>
           {userOpen && (
@@ -187,7 +188,7 @@ const TopNav = ({ onMenuToggle, user, onLogout }) => {
                 onClick={handleGoToProfile}
               >
                 <User className="w-4 h-4" />
-                {user?.name || "My Profile"}
+                {PERSONAL_PROFILE_NAME}
               </button>
               <button
                 className="w-full flex items-center gap-3 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
@@ -195,17 +196,6 @@ const TopNav = ({ onMenuToggle, user, onLogout }) => {
               >
                 <SettingsIcon className="w-4 h-4" />
                 Settings
-              </button>
-              <div className="my-1 border-t border-neutral-200 dark:border-neutral-800" />
-              <button
-                onClick={() => {
-                  setUserOpen(false);
-                  onLogout();
-                }}
-                className="w-full flex items-center gap-3 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
-              >
-                <LogOut className="w-4 h-4" />
-                Logout
               </button>
             </div>
           )}

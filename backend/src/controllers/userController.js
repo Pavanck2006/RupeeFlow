@@ -12,7 +12,7 @@ export const getProfile = asyncHandler(async (req, res) => {
     success: true,
     data: {
       id: user.id,
-      name: user.name,
+      name: req.personalProfileName,
       email: user.email,
       currency: user.currency,
       theme: user.theme,

@@ -3,7 +3,6 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";
 import { TransactionProvider } from "./context/TransactionContext";
-import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import App from "./App";
 import "./index.css";
@@ -12,13 +11,11 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
       <ThemeProvider>
-        <AuthProvider>
-          <ToastProvider>
-            <TransactionProvider>
-              <App />
-            </TransactionProvider>
-          </ToastProvider>
-        </AuthProvider>
+        <ToastProvider>
+          <TransactionProvider>
+            <App />
+          </TransactionProvider>
+        </ToastProvider>
       </ThemeProvider>
     </BrowserRouter>
   </React.StrictMode>

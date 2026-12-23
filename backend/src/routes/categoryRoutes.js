@@ -7,13 +7,13 @@ import {
   updateCategory,
   deleteCategory,
 } from "../controllers/categoryController.js";
-import { protect } from "../middleware/authMiddleware.js";
+import { personalAccess } from "../middleware/personalAccessMiddleware.js";
 import { validate } from "../middleware/validationMiddleware.js";
 
 const router = express.Router();
 
 // All routes are protected
-router.use(protect);
+router.use(personalAccess);
 
 // @desc    Get all categories
 // @route   GET /api/categories

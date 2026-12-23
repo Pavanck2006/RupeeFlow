@@ -148,7 +148,10 @@ export const updateTransaction = asyncHandler(async (req, res, next) => {
     });
   }
 
-  transaction = await Transaction.findByIdAndUpdate(req.params.id, req.body, {
+  const updates = { ...req.body };
+  delete updates.user;
+  delete updates._id;
+  transaction = await Transaction.findByIdAndUpdate(req.params.id, updates, {
     new: true,
     runValidators: true,
   });

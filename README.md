@@ -1,6 +1,6 @@
 # RupeeFlow
 
-PennyPilot – A smart personal finance management application to track daily income, expenses, savings, monthly budgets, and yearly financial reports. Take control of your money with insightful dashboards and analytics.
+PennyPilot is a personal finance management application for tracking income, expenses, savings, monthly budgets, and yearly financial reports. The personal dashboard uses a private Cloudflare Access gateway; it has no in-app login or registration screen.
 
 ## Project Structure
 
@@ -34,11 +34,12 @@ cd ../frontend && npm install
 PORT=5000
 NODE_ENV=development
 MONGO_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/rupeeflow?retryWrites=true&w=majority
-JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
-JWT_EXPIRE=7d
-COOKIE_EXPIRE=7
+PERSONAL_USER_EMAIL=<email of the existing personal account>
+PERSONAL_PROFILE_NAME=Pavan C K
 FRONTEND_URL=http://localhost:5173
 ```
+
+For local development, the API uses `PERSONAL_USER_EMAIL` to select the existing data owner and does not require Cloudflare. Do not enable this bypass in production.
 
 **Frontend** (`frontend/.env`): copy `frontend/.env.example` to `frontend/.env`:
 
@@ -81,35 +82,52 @@ Once running, the API is at `http://localhost:5000` and the frontend is at `http
 
 ## Deployment
 
+The app's data APIs must not be exposed without protection. Production uses Cloudflare Access at the frontend domain, a Vercel server-side API proxy, and Cloudflare Access JWT verification on Render. Direct calls to the public Render hostname are rejected unless they carry a valid, correctly-audienced Access assertion.
+
+### Cloudflare Access and DNS
+
+1. Add a custom domain to Cloudflare and connect a frontend hostname to the Vercel project.
+2. Create a Cloudflare Access self-hosted application for that hostname and allow only your email address.
+3. Configure the Access application audience tag and team domain in Render.
+4. Use the same email for `PERSONAL_USER_EMAIL` and your Cloudflare Access identity. The email must already exist on the existing MongoDB user profile; the API does not create or merge user accounts.
+5. Access the app through the Cloudflare-protected custom hostname. The default `vercel.app` hostname is not the private entry point.
+
 ### Vercel (frontend)
 
 Set the Vercel project root directory to `frontend`, use `npm run build` as the build command, and `dist` as the output directory. Set these environment variables for Production (and Preview if used):
 
 ```text
-VITE_API_BASE_URL=https://rupeeflow-2.onrender.com/api
+VITE_API_BASE_URL=https://<your-cloudflare-protected-frontend-domain>/api
 VITE_MOCK_MODE=false
+BACKEND_API_URL=https://rupeeflow-2.onrender.com/api
 ```
 
-Production builds fail if `VITE_API_BASE_URL` is missing, not HTTPS, points to localhost, or does not end in `/api`. For another backend host, replace the value with its HTTPS API base URL. The API URL is public configuration; do not put credentials or secrets in `VITE_` variables.
+`BACKEND_API_URL` is read only by the Vercel server-side function; do not rename it to a `VITE_` variable. The browser calls the same-origin `/api` proxy, which forwards Cloudflare's signed assertion to Render. Set `VITE_API_BASE_URL` to the protected frontend URL ending in `/api`; if omitted, production defaults to the same-origin `/api` path (never localhost).
 
-### Backend host
+### Render (backend)
 
 Deploy the `backend/` directory on Render with `npm install` and `npm start`. Configure:
 
 ```text
 NODE_ENV=production
 MONGO_URI=<MongoDB Atlas connection string>
-JWT_SECRET=<strong random secret>
-JWT_EXPIRE=7d
-COOKIE_EXPIRE=7
-FRONTEND_URL=https://rupee-flow-ixr1-psi.vercel.app
-DEMO_LOGIN_ENABLED=true
-DEMO_LOGIN_EMAIL=demo@rupeeflow.com
-DEMO_LOGIN_PASSWORD=RupeeFlow@123
+FRONTEND_URL=https://<your-cloudflare-protected-frontend-domain>
+PERSONAL_USER_EMAIL=<email of the existing personal account>
+PERSONAL_PROFILE_NAME=Pavan C K
+CLOUDFLARE_ACCESS_TEAM_DOMAIN=<your-team>.cloudflareaccess.com
+CLOUDFLARE_ACCESS_AUD=<Cloudflare Access application audience tag>
 ```
 
-Render supplies `PORT`. `FRONTEND_URL` is the exact deployed frontend origin (scheme and host, no path); separate additional allowed origins with commas. The deployed frontend origin is also allow-listed by the backend. The API uses credentialed CORS and secure, `SameSite=None` HTTP-only JWT cookies on Render. Keep MongoDB, JWT, SMTP, and demo-login variables on the backend only. In Atlas, allow connections from the Render service's outbound IP addresses.
+Render supplies `PORT`. Set `FRONTEND_URL` to the exact custom frontend origin (scheme and host, no path). In Atlas, allow connections from the Render service's outbound IP addresses.
 
-When demo login is enabled, the server provisions the demo user in MongoDB (including when the database has no users) with the normal bcrypt password hash and uses the existing JWT-cookie authentication. The login page fetches and displays the credentials from the backend and provides a Demo Login button; the password is not embedded in frontend source. These credentials are intentionally public for testing and must not be used for sensitive data. If the demo email is already owned by a non-demo user, startup stops rather than changing that user's account. Disable demo access with `DEMO_LOGIN_ENABLED=false` and redeploy; existing demo JWTs are rejected once disabled.
+### MongoDB data migration
 
-Authentication routes include `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/auth/account`, and `GET /api/auth/demo-credentials`. Registration requires name, email, password, and confirmPassword. Passwords are hashed by the existing Mongoose model hook.
+Financial records were previously stored in `backend/data/rupeeflow.json`, while MongoDB held user profiles. This JSON file is gitignored, so it may not be present in a Render deployment. Before deploying, back up the file and run the migration from the local `backend/` directory, where the legacy file exists and `.env` points to the intended MongoDB database:
+
+```bash
+npm run migrate:legacy
+```
+
+The command copies legacy users, transactions, budgets, and categories into MongoDB with their existing IDs and owner IDs. It is idempotent, does not overwrite existing MongoDB records, and leaves the JSON file untouched. Verify the migrated record counts before deploying. Backend startup also runs the same migration if the JSON file is available there. New financial records are written to MongoDB.
+
+The production backend fails closed if Cloudflare Access configuration is missing, the Access assertion is invalid, or the identity email does not match the configured personal account. No demo user is provisioned or displayed. Existing demo records, if any, are not deleted.

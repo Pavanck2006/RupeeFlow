@@ -96,7 +96,10 @@ export const updateBudget = asyncHandler(async (req, res, next) => {
     });
   }
 
-  budget = await Budget.findByIdAndUpdate(req.params.id, req.body, {
+  const updates = { ...req.body };
+  delete updates.user;
+  delete updates._id;
+  budget = await Budget.findByIdAndUpdate(req.params.id, updates, {
     new: true,
     runValidators: true,
   });

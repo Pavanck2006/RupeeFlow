@@ -7,22 +7,15 @@
 
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { transactionService } from "../services/api";
-import { useAuth } from "./AuthContext";
 
 const TransactionContext = createContext(null);
 
 export const TransactionProvider = ({ children }) => {
-  const { isAuthenticated } = useAuth();
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchTransactions = useCallback(async () => {
-    if (!isAuthenticated) {
-      setTransactions([]);
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     setError(null);
     try {
@@ -33,7 +26,7 @@ export const TransactionProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, []);
 
   useEffect(() => {
     fetchTransactions();

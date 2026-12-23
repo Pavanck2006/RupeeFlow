@@ -4,10 +4,7 @@ import cors from "cors";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import errorMiddleware from "./middleware/errorMiddleware.js";
-import {
-  DEFAULT_FRONTEND_ORIGIN,
-  isProduction,
-} from "./config/runtime.js";
+import { isProduction } from "./config/runtime.js";
 
 const app = express();
 
@@ -19,12 +16,15 @@ app.use(helmet());
 
 // CORS configuration
 const allowedOrigins = new Set([
-  DEFAULT_FRONTEND_ORIGIN,
   ...((process.env.FRONTEND_URL || "")
     .split(",")
     .map((origin) => origin.trim().replace(/\/+$/, ""))
     .filter(Boolean)),
 ]);
+
+if (isProduction() && allowedOrigins.size === 0) {
+  throw new Error("FRONTEND_URL must be configured for production CORS.");
+}
 
 app.use(
   cors({
@@ -64,14 +64,12 @@ app.get("/api/health", (req, res) => {
 });
 
 // Routes
-import authRoutes from "./routes/authRoutes.js";
 import transactionRoutes from "./routes/transactionRoutes.js";
 import budgetRoutes from "./routes/budgetRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import reportRoutes from "./routes/reportRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 
-app.use("/api/auth", authRoutes);
 app.use("/api/transactions", transactionRoutes);
 app.use("/api/budgets", budgetRoutes);
 app.use("/api/categories", categoryRoutes);

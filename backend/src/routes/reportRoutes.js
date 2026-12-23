@@ -9,13 +9,13 @@ import {
   exportMonthlyExcel,
   exportMonthlyPDF,
 } from "../controllers/reportController.js";
-import { protect } from "../middleware/authMiddleware.js";
+import { personalAccess } from "../middleware/personalAccessMiddleware.js";
 import { validate } from "../middleware/validationMiddleware.js";
 
 const router = express.Router();
 
 // All routes are protected
-router.use(protect);
+router.use(personalAccess);
 
 // @desc    Get daily report
 // @route   GET /api/reports/daily

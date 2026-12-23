@@ -4,26 +4,19 @@
  */
 
 import { useState, useEffect } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "@/components/layout/Sidebar";
 import TopNav from "@/components/layout/TopNav";
 import { ToastProvider } from "@/context/ToastContext";
-import { useAuth } from "@/context/AuthContext";
+
 const MainLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
-  const { user, logout } = useAuth();
 
   // Close sidebar on route change
   useEffect(() => {
     setSidebarOpen(false);
   }, [location]);
-
-  const handleLogout = async () => {
-    await logout();
-    navigate("/login", { replace: true });
-  };
 
   return (
     <ToastProvider>
@@ -35,9 +28,9 @@ const MainLayout = () => {
         >
           Menu
         </button>
-        <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} user={user} onLogout={handleLogout} />
+        <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
         <div className="md:pl-64">
-          <TopNav onMenuToggle={() => setSidebarOpen(true)} user={user} onLogout={handleLogout} />
+          <TopNav onMenuToggle={() => setSidebarOpen(true)} />
           <main className="mx-6 mt-4 mb-8">
             <Outlet />
           </main>

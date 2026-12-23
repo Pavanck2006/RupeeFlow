@@ -1,5 +1,4 @@
-export const DEFAULT_FRONTEND_ORIGIN =
-  "https://rupee-flow-ixr1-psi.vercel.app";
+export const DEFAULT_PROFILE_NAME = "Pavan C K";
 
 export const isProduction = () =>
   process.env.NODE_ENV === "production" || process.env.RENDER === "true";

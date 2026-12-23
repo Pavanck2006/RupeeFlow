@@ -4,12 +4,12 @@ import {
   updateSettings,
   exportTransactions,
 } from "../controllers/userController.js";
-import { protect } from "../middleware/authMiddleware.js";
+import { personalAccess } from "../middleware/personalAccessMiddleware.js";
 
 const router = express.Router();
 
 // All routes are protected
-router.use(protect);
+router.use(personalAccess);
 
 // @desc    Get user profile and settings
 // @route   GET /api/users/me

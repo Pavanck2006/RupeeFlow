@@ -14,7 +14,7 @@ import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, PAYMENT_METHODS, CURRENCY } from
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.trim() ||
-  (import.meta.env.DEV ? "http://localhost:5000/api" : "");
+  (import.meta.env.DEV ? "http://localhost:5000/api" : "/api");
 const MOCK_MODE = import.meta.env.VITE_MOCK_MODE === "false" ? false : import.meta.env.VITE_MOCK_MODE === "true";
 
 // Default to real API when env not explicitly set to true
@@ -25,8 +25,6 @@ const STORAGE_KEYS = {
   categories: "rupeeflow_categories",
   budgets: "rupeeflow_budgets",
   settings: "rupeeflow_settings",
-  token: "rupeeflow_token",
-  user: "rupeeflow_user",
 };
 
 /* ------------------------------------------------------------------ */
@@ -39,16 +37,7 @@ const api = axios.create({
   withCredentials: true,
 });
 
-// Attach JWT token to every request
-api.interceptors.request.use((config) => {
-  const token = getStorage(STORAGE_KEYS.token, null);
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
-// Unwrap backend { success, data } and handle 401
+// Unwrap backend { success, data } responses.
 api.interceptors.response.use(
   (response) => {
     // Backend wraps as { success: true, data: ... }
@@ -59,21 +48,6 @@ api.interceptors.response.use(
   },
   (error) => {
     const responseError = error.response?.data?.error;
-    if (error.response && error.response.status === 401) {
-      const requestUrl = error.config?.url || "";
-      const isAuthAction =
-        requestUrl.includes("/auth/login") ||
-        requestUrl.includes("/auth/register") ||
-        requestUrl.includes("/auth/updatepassword");
-
-      if (!isAuthAction) {
-        localStorage.removeItem(STORAGE_KEYS.token);
-        localStorage.removeItem(STORAGE_KEYS.user);
-        return Promise.reject(
-          new Error(responseError || "Unauthorized request.")
-        );
-      }
-    }
     if (responseError) {
       error.message = responseError;
     }
@@ -102,79 +76,6 @@ const setStorage = (key, value) => {
   } catch (e) {
     console.error("Failed to write to localStorage", e);
   }
-};
-
-/* ------------------------------------------------------------------ */
-/* Auth                                                               */
-/* ------------------------------------------------------------------ */
-
-export const authService = {
-  getDemoCredentials: async () => api.get("/auth/demo-credentials"),
-  getAccountStatus: async () => {
-    const savedUser = getStorage(STORAGE_KEYS.user, null);
-    const accountId = savedUser?._id;
-    const suffix = accountId ? `?accountId=${encodeURIComponent(accountId)}` : "";
-    return api.get(`/auth/account${suffix}`);
-  },
-  register: async (userData) => {
-    const result = await api.post("/auth/register", userData);
-    setStorage(STORAGE_KEYS.token, result.token);
-    setStorage(STORAGE_KEYS.user, result.user);
-    return result;
-  },
-
-  login: async (credentials) => {
-    const result = await api.post("/auth/login", credentials);
-    setStorage(STORAGE_KEYS.token, result.token);
-    setStorage(STORAGE_KEYS.user, result.user);
-    return result;
-  },
-
-  logout: async () => {
-    try {
-      await api.post("/auth/logout");
-    } catch (e) {
-      // ignore
-    }
-    localStorage.removeItem(STORAGE_KEYS.token);
-    localStorage.removeItem(STORAGE_KEYS.user);
-  },
-
-  forgotPassword: async (email) => {
-    return await api.post("/auth/forgotpassword", { email });
-  },
-
-  validateResetToken: async (resetToken) => {
-    return await api.get(`/auth/resetpassword/${resetToken}`);
-  },
-
-  resetPassword: async (resetToken, passwordData) => {
-    return await api.put(`/auth/resetpassword/${resetToken}`, passwordData);
-  },
-
-  getMe: async () => {
-    const result = await api.get("/auth/me");
-    if (result?.user) {
-      setStorage(STORAGE_KEYS.user, result.user);
-    }
-    return result;
-  },
-
-  updateDetails: async (details) => {
-    const result = await api.put("/auth/updatedetails", details);
-    if (result?.user) {
-      setStorage(STORAGE_KEYS.user, result.user);
-    }
-    return result;
-  },
-
-  updatePassword: async (passwords) => {
-    return await api.put("/auth/updatepassword", passwords);
-  },
-
-  getToken: () => getStorage(STORAGE_KEYS.token, null),
-  getUser: () => getStorage(STORAGE_KEYS.user, null),
-  isAuthenticated: () => !!getStorage(STORAGE_KEYS.token, null),
 };
 
 /* ------------------------------------------------------------------ */

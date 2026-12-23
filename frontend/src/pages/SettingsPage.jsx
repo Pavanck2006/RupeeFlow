@@ -4,7 +4,7 @@
  */
 
 import { useState, useEffect } from "react";
-import { Moon, Sun, Download, Save } from "lucide-react";
+import { Moon, Sun, Download, Save, User } from "lucide-react";
 import { settingsService } from "@/services/api";
 import { useTheme } from "@/context/ThemeContext";
 import { useTransactions } from "@/context/TransactionContext";
@@ -14,6 +14,7 @@ import Button from "@/components/common/Button";
 import Select from "@/components/common/Select";
 import Badge from "@/components/common/Badge";
 import Card from "@/components/common/Card";
+import { PERSONAL_PROFILE_NAME } from "@/config/profile";
 
 const SettingsPage = () => {
   const { theme, toggleTheme } = useTheme();
@@ -127,6 +128,22 @@ const SettingsPage = () => {
         </div>
 
         <div className="space-y-6">
+          <Card>
+            <h2 className="text-lg font-semibold text-neutral-900 dark:text-white mb-4">Profile</h2>
+            <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-800/50">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+                <User className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-neutral-900 dark:text-white">
+                  {PERSONAL_PROFILE_NAME}
+                </p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Personal finance profile
+                </p>
+              </div>
+            </div>
+          </Card>
           <Card>
             <h2 className="text-lg font-semibold text-neutral-900 dark:text-white mb-4">Export Options</h2>
             <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-4">
