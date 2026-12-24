@@ -12,9 +12,9 @@ import axios from "axios";
 import MOCK_TRANSACTIONS from "../data/mockTransactions";
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, PAYMENT_METHODS, CURRENCY } from "../data/categories";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.trim() ||
-  (import.meta.env.DEV ? "http://localhost:5000/api" : "/api");
+const API_BASE_URL = import.meta.env.DEV
+  ? import.meta.env.VITE_API_BASE_URL?.trim() || "http://localhost:5000/api"
+  : "/api";
 const MOCK_MODE = import.meta.env.VITE_MOCK_MODE === "false" ? false : import.meta.env.VITE_MOCK_MODE === "true";
 
 // Default to real API when env not explicitly set to true

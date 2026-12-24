@@ -49,9 +49,6 @@ export default async function handler(req, res) {
     if (typeof req.headers.accept === "string") {
       headers.set("Accept", req.headers.accept);
     }
-    if (typeof req.headers.origin === "string") {
-      headers.set("Origin", req.headers.origin);
-    }
 
     let body;
     if (!["GET", "HEAD"].includes(req.method) && req.body !== undefined) {

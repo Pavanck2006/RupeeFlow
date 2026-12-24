@@ -101,12 +101,11 @@ The app's data APIs must not be exposed without protection. Production uses Clou
 Set the Vercel project root directory to `frontend`, use `npm run build` as the build command, and `dist` as the output directory. Set these environment variables for Production (and Preview if used):
 
 ```text
-VITE_API_BASE_URL=https://<your-cloudflare-protected-frontend-domain>/api
 VITE_MOCK_MODE=false
 BACKEND_API_URL=https://rupeeflow-2.onrender.com/api
 ```
 
-`BACKEND_API_URL` is read only by the Vercel server-side function; do not rename it to a `VITE_` variable. The browser calls the same-origin `/api` proxy, which forwards Cloudflare's signed assertion to Render. Set `VITE_API_BASE_URL` to the protected frontend URL ending in `/api`; if omitted, production defaults to the same-origin `/api` path (never localhost).
+`BACKEND_API_URL` is read only by the Vercel server-side function; do not rename it to a `VITE_` variable. The production frontend always calls the same-origin `/api` proxy; `VITE_API_BASE_URL` is only used for local development. Remove any old Vercel `VITE_API_BASE_URL` override that points directly to Render. The proxy forwards Cloudflare's signed assertion to Render without forwarding the browser's `Origin` header.
 
 ### Render (backend)
 
