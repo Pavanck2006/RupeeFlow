@@ -2,6 +2,10 @@
 
 PennyPilot is a personal finance management application for tracking income, expenses, savings, monthly budgets, and yearly financial reports. The personal dashboard uses a private Cloudflare Access gateway; it has no in-app login or registration screen.
 
+## Deployed Application
+
+[Open the Yearly Reports page](https://rupee-flow-61xsnvtnc-pavanck2006.vercel.app/reports/yearly).
+
 ## Project Structure
 
 - `backend/` – Node.js + Express API server (port 5000)
@@ -39,7 +43,7 @@ PERSONAL_PROFILE_NAME=Pavan C K
 FRONTEND_URL=http://localhost:5173
 ```
 
-For local development, the API uses `PERSONAL_USER_EMAIL` to select the existing data owner and does not require Cloudflare. Do not enable this bypass in production.
+For local development, `PERSONAL_USER_EMAIL` selects the existing data owner and Cloudflare is not required. If it is omitted, the API only auto-selects an account when exactly one non-demo account exists. Production always requires a valid Cloudflare Access identity.
 
 **Frontend** (`frontend/.env`): copy `frontend/.env.example` to `frontend/.env`:
 
@@ -89,7 +93,7 @@ The app's data APIs must not be exposed without protection. Production uses Clou
 1. Add a custom domain to Cloudflare and connect a frontend hostname to the Vercel project.
 2. Create a Cloudflare Access self-hosted application for that hostname and allow only your email address.
 3. Configure the Access application audience tag and team domain in Render.
-4. Use the same email for `PERSONAL_USER_EMAIL` and your Cloudflare Access identity. The email must already exist on the existing MongoDB user profile; the API does not create or merge user accounts.
+4. Allow only your email in the Cloudflare Access policy. It must already exist on a non-demo MongoDB user profile; the API does not create or merge user accounts. `PERSONAL_USER_EMAIL` can optionally pin the backend to that email; if unset, the backend uses the verified Cloudflare Access identity.
 5. Access the app through the Cloudflare-protected custom hostname. The default `vercel.app` hostname is not the private entry point.
 
 ### Vercel (frontend)
@@ -112,13 +116,13 @@ Deploy the `backend/` directory on Render with `npm install` and `npm start`. Co
 NODE_ENV=production
 MONGO_URI=<MongoDB Atlas connection string>
 FRONTEND_URL=https://<your-cloudflare-protected-frontend-domain>
-PERSONAL_USER_EMAIL=<email of the existing personal account>
 PERSONAL_PROFILE_NAME=Pavan C K
 CLOUDFLARE_ACCESS_TEAM_DOMAIN=<your-team>.cloudflareaccess.com
 CLOUDFLARE_ACCESS_AUD=<Cloudflare Access application audience tag>
 ```
 
 Render supplies `PORT`. Set `FRONTEND_URL` to the exact custom frontend origin (scheme and host, no path). In Atlas, allow connections from the Render service's outbound IP addresses.
+`PERSONAL_USER_EMAIL` is optional in production; set it only if you want an additional email pin. Without it, requests still require a valid Cloudflare Access JWT, and its verified email must match an existing non-demo MongoDB account.
 
 ### MongoDB data migration
 

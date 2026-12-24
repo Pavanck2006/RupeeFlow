@@ -75,12 +75,13 @@ const verifyAccessToken = async (token) => {
 const reject = (res, status, error) =>
   res.status(status).json({ success: false, error });
 
+const normalizeEmail = (email) =>
+  typeof email === "string" ? email.trim().toLowerCase() : "";
+
 export const personalAccess = async (req, res, next) => {
   try {
-    const email = process.env.PERSONAL_USER_EMAIL?.trim().toLowerCase();
-    if (!email) {
-      return reject(res, 503, "Personal profile is not configured.");
-    }
+    const configuredEmail = normalizeEmail(process.env.PERSONAL_USER_EMAIL);
+    let email = configuredEmail;
 
     if (isProduction()) {
       const token = req.get("Cf-Access-Jwt-Assertion");
@@ -89,9 +90,29 @@ export const personalAccess = async (req, res, next) => {
       }
 
       const identity = await verifyAccessToken(token);
-      if (!identity || identity.email?.trim().toLowerCase() !== email) {
+      const identityEmail = normalizeEmail(identity?.email);
+      if (!identityEmail) {
+        return reject(res, 403, "The access identity has no email address.");
+      }
+      if (configuredEmail && identityEmail !== configuredEmail) {
         return reject(res, 403, "This access identity is not authorized.");
       }
+      email = identityEmail;
+    } else if (!email) {
+      const users = await User.find({
+        isDemo: { $ne: true },
+        email: { $exists: true, $ne: "" },
+      })
+        .select("email")
+        .limit(2);
+      if (users.length !== 1) {
+        return reject(
+          res,
+          503,
+          "Set PERSONAL_USER_EMAIL unless there is exactly one non-demo account."
+        );
+      }
+      email = normalizeEmail(users[0].email);
     }
 
     const user = await User.findOne({ email, isDemo: { $ne: true } });
